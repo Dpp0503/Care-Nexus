@@ -123,7 +123,7 @@
 - `GET /api/patients` - Retrieve all patients (Admin/Doctor access)
 - `POST /api/appointments` - Book a new appointment
 - `POST /api/bills/pay` - Initiate Razorpay payment sequence
-- *(Note: Refer to Postman collection or Swagger UI for full and detailed API documentation)*
+- *(Note: Refer to Postman collection for full and detailed API documentation)*
 
 ## Future Enhancements
 - Integration with external pathology and radiology labs.
