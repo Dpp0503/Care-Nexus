@@ -1,0 +1,61 @@
+package com.hospital.management.hospitalbackend.controller;
+
+
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.hospital.management.hospitalbackend.dto.User.Profile.GetProfileResponse;
+import com.hospital.management.hospitalbackend.dto.User.Profile.UpdateProfilePasswordRequest;
+import com.hospital.management.hospitalbackend.dto.User.Profile.UpdateProfileRequest;
+import com.hospital.management.hospitalbackend.model.Users;
+import com.hospital.management.hospitalbackend.repo.UsersRepo;
+import com.hospital.management.hospitalbackend.service.UserService;
+
+import lombok.Data;
+
+
+@RequestMapping("/user")
+@RestController
+@Data
+public class UserController {
+
+    private final UsersRepo usersRepo;
+    private final PasswordEncoder passwordEncoder;
+    private final UserService userService;
+    
+    @GetMapping("/get-profile")
+    public ResponseEntity<GetProfileResponse> getUserProfile(Authentication authentication){
+        System.out.println("Getting user profile");
+         Users user = (Users) authentication.getPrincipal();
+        return ResponseEntity.ok(userService.getUserProfile(user.getId().toString()));
+    }
+
+    @PostMapping("/update-profile")
+    public ResponseEntity<?> updateProfile(Authentication authentication, @RequestBody UpdateProfileRequest request){
+        System.out.println("Request: "+request);
+        System.out.println("Updating user profile");
+         Users user = (Users) authentication.getPrincipal();
+        userService.updateUserProfile(user.getId().toString(), request);
+        return ResponseEntity.ok("Profile updated successfully");
+    }
+
+    @PostMapping("/update-password")
+    public ResponseEntity<?> updatePassword(Authentication authentication, @RequestBody UpdateProfilePasswordRequest request){
+       Users user = (Users) authentication.getPrincipal();
+       userService.updatePassword(user.getId().toString(), request);
+       return ResponseEntity.ok("Password updated successfully");
+
+    }
+
+
+
+
+  
+}

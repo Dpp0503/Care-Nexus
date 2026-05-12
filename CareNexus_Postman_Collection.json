@@ -1,0 +1,214 @@
+{
+  "info": {
+    "name": "CareNexus (Hospital Management System) API",
+    "description": "Complete API documentation for the CareNexus backend. Note: Ensure you set the `jwt_token` environment variable after logging in.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "jwt_token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwt_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Authentication (Public)",
+      "item": [
+        {
+          "name": "Login User",
+          "request": {
+            "auth": {"type": "noauth"},
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": {"raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"]},
+            "body": {"mode": "raw", "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}"}
+          }
+        },
+        {
+          "name": "Register User",
+          "request": {
+            "auth": {"type": "noauth"},
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": {"raw": "{{base_url}}/auth/register", "host": ["{{base_url}}"], "path": ["auth", "register"]},
+            "body": {"mode": "raw", "raw": "{\n  \"username\": \"patient1\",\n  \"password\": \"pass123\",\n  \"role\": [\"PATIENT\"]\n}"}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin Panel (Requires ADMIN Role)",
+      "item": [
+        {
+          "name": "Get All Users",
+          "request": { "method": "GET", "url": {"raw": "{{base_url}}/admin/get-all-users", "host": ["{{base_url}}"], "path": ["admin", "get-all-users"]} }
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "method": "DELETE",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": {"raw": "{{base_url}}/admin/delete-user", "host": ["{{base_url}}"], "path": ["admin", "delete-user"]},
+            "body": {"mode": "raw", "raw": "{\n  \"username\": \"johndoe\"\n}"}
+          }
+        },
+        {
+          "name": "Update User Role",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": {"raw": "{{base_url}}/admin/update-role", "host": ["{{base_url}}"], "path": ["admin", "update-role"]},
+            "body": {"mode": "raw", "raw": "{\n  \"username\": \"johndoe\",\n  \"role\": [\"DOCTOR\"]\n}"}
+          }
+        },
+        {
+          "name": "Get All Patients",
+          "request": { "method": "GET", "url": {"raw": "{{base_url}}/admin/get-all-patients", "host": ["{{base_url}}"], "path": ["admin", "get-all-patients"]} }
+        },
+        {
+          "name": "Get All Doctors",
+          "request": { "method": "GET", "url": {"raw": "{{base_url}}/admin/get-all-doctors", "host": ["{{base_url}}"], "path": ["admin", "get-all-doctors"]} }
+        },
+        {
+          "name": "Add Department",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": {"raw": "{{base_url}}/admin/add-department", "host": ["{{base_url}}"], "path": ["admin", "add-department"]},
+            "body": {"mode": "raw", "raw": "{\n  \"name\": \"Cardiology\",\n  \"description\": \"Heart related treatments\"\n}"}
+          }
+        },
+        {
+          "name": "Update Department",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": {"raw": "{{base_url}}/admin/update-department/1", "host": ["{{base_url}}"], "path": ["admin", "update-department", "1"]},
+            "body": {"mode": "raw", "raw": "{\n  \"name\": \"Cardiology\",\n  \"description\": \"Updated description\"\n}"}
+          }
+        },
+        {
+          "name": "Delete Department",
+          "request": { "method": "DELETE", "url": {"raw": "{{base_url}}/admin/delete-department/1", "host": ["{{base_url}}"], "path": ["admin", "delete-department", "1"]} }
+        }
+      ]
+    },
+    {
+      "name": "Patient (Requires PATIENT or ADMIN Role)",
+      "item": [
+        {
+          "name": "Get Patient Profile",
+          "request": { "method": "GET", "url": {"raw": "{{base_url}}/patient/get-patient-profile", "host": ["{{base_url}}"], "path": ["patient", "get-patient-profile"]} }
+        },
+        {
+          "name": "Book Appointment",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": {"raw": "{{base_url}}/patient/book-appointment", "host": ["{{base_url}}"], "path": ["patient", "book-appointment"]},
+            "body": {"mode": "raw", "raw": "{\n  \"doctorId\": 2,\n  \"appointmentDate\": \"2023-12-01T10:00:00\"\n}"}
+          }
+        },
+        {
+          "name": "Cancel Appointment",
+          "request": { "method": "POST", "url": {"raw": "{{base_url}}/patient/cancel-appointment/1", "host": ["{{base_url}}"], "path": ["patient", "cancel-appointment", "1"]} }
+        },
+        {
+          "name": "Get All Departments",
+          "request": { "method": "GET", "url": {"raw": "{{base_url}}/patient/get-all-departments", "host": ["{{base_url}}"], "path": ["patient", "get-all-departments"]} }
+        },
+        {
+          "name": "Get My Bills",
+          "request": { "method": "GET", "url": {"raw": "{{base_url}}/patient/get-my-bills", "host": ["{{base_url}}"], "path": ["patient", "get-my-bills"]} }
+        },
+        {
+          "name": "Initiate Pay Bill (Razorpay)",
+          "request": { "method": "POST", "url": {"raw": "{{base_url}}/patient/pay-bill/1", "host": ["{{base_url}}"], "path": ["patient", "pay-bill", "1"]} }
+        }
+      ]
+    },
+    {
+      "name": "Doctor (Requires DOCTOR or ADMIN Role)",
+      "item": [
+        {
+          "name": "Get Doctor Profile",
+          "request": { "method": "GET", "url": {"raw": "{{base_url}}/doctor/get-doctor-profile", "host": ["{{base_url}}"], "path": ["doctor", "get-doctor-profile"]} }
+        },
+        {
+          "name": "Get Doctor Appointments",
+          "request": { "method": "GET", "url": {"raw": "{{base_url}}/doctor/get-doctor-appointments", "host": ["{{base_url}}"], "path": ["doctor", "get-doctor-appointments"]} }
+        },
+        {
+          "name": "Update Appointment Status",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": {"raw": "{{base_url}}/doctor/update-appointment-status/1", "host": ["{{base_url}}"], "path": ["doctor", "update-appointment-status", "1"]},
+            "body": {"mode": "raw", "raw": "{\n  \"status\": \"COMPLETED\"\n}"}
+          }
+        },
+        {
+          "name": "Create Prescription",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": {"raw": "{{base_url}}/doctor/create-prescription", "host": ["{{base_url}}"], "path": ["doctor", "create-prescription"]},
+            "body": {"mode": "raw", "raw": "{\n  \"appointmentId\": 1,\n  \"patientId\": 2,\n  \"medicines\": \"Paracetamol 500mg\",\n  \"notes\": \"Take rest\"\n}"}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Billing & Payments (Requires DOCTOR or ADMIN Role)",
+      "item": [
+        {
+          "name": "Generate Bill",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": {"raw": "{{base_url}}/payment/generate-bill", "host": ["{{base_url}}"], "path": ["payment", "generate-bill"]},
+            "body": {"mode": "raw", "raw": "{\n  \"patientId\": 2,\n  \"appointmentId\": 1,\n  \"amount\": 500.0\n}"}
+          }
+        },
+        {
+          "name": "Get Bill By Id",
+          "request": { "method": "GET", "url": {"raw": "{{base_url}}/payment/get-bill/1", "host": ["{{base_url}}"], "path": ["payment", "get-bill", "1"]} }
+        }
+      ]
+    },
+    {
+      "name": "General User (Requires ANY Role)",
+      "item": [
+        {
+          "name": "Get My Profile",
+          "request": { "method": "GET", "url": {"raw": "{{base_url}}/user/get-profile", "host": ["{{base_url}}"], "path": ["user", "get-profile"]} }
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": {"raw": "{{base_url}}/user/update-profile", "host": ["{{base_url}}"], "path": ["user", "update-profile"]},
+            "body": {"mode": "raw", "raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"email\": \"johndoe@example.com\"\n}"}
+          }
+        }
+      ]
+    }
+  ]
+}

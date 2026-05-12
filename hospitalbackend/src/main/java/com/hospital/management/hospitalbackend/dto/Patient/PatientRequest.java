@@ -1,0 +1,24 @@
+package com.hospital.management.hospitalbackend.dto.Patient;
+
+import java.time.LocalDate;
+
+import com.hospital.management.hospitalbackend.model.Enum.BloodGroup;
+import com.hospital.management.hospitalbackend.model.Enum.Gender;
+
+import lombok.Data;
+
+@Data
+public class PatientRequest {
+    private String firstName;
+    private String lastName;
+    private String phoneNumber;
+    private String address; 
+    private LocalDate dateOfBirth; 
+    private Gender gender; 
+    private BloodGroup bloodGroup; 
+    private String allergies; 
+    private String medicalHistory; 
+    private String medications; 
+    private String surgeries; 
+    private String familyHistory; 
+}
