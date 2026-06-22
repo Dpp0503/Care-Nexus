@@ -13,4 +13,5 @@ public class UpdateAppointmentRequest {
     private AppointmentStatus status;
     @com.fasterxml.jackson.annotation.JsonProperty("isCashPayment")
     private boolean isCashPayment;
+    private Double amount;
 }

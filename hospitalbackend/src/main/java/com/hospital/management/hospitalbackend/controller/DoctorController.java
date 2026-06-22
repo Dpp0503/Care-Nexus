@@ -1,5 +1,8 @@
 package com.hospital.management.hospitalbackend.controller;
 
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -10,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.hospital.management.hospitalbackend.dto.Appointment.AppointmentResponse;
 import com.hospital.management.hospitalbackend.dto.Appointment.UpdateAppointmentRequest;
 import com.hospital.management.hospitalbackend.dto.Doctor.DoctorRequest;
 import com.hospital.management.hospitalbackend.dto.Doctor.DoctorResponse;
@@ -19,6 +23,9 @@ import com.hospital.management.hospitalbackend.model.Users;
 import com.hospital.management.hospitalbackend.service.AppointmentService;
 import com.hospital.management.hospitalbackend.service.DoctorService;
 import com.hospital.management.hospitalbackend.service.PrescriptionService;
+import com.hospital.management.hospitalbackend.service.PatientService;
+import com.hospital.management.hospitalbackend.service.SalaryService;
+import com.hospital.management.hospitalbackend.dto.Salary.SalaryResponse;
 
 import lombok.Data;
 
@@ -30,6 +37,9 @@ public class DoctorController {
     private final DoctorService doctorService;
     private final AppointmentService appointmentService;
     private final PrescriptionService prescriptionService;
+    private final PatientService patientService;
+    private final SalaryService salaryService;
+    private final com.hospital.management.hospitalbackend.service.DepartmentService departmentService;
     
     @GetMapping("/get-doctor-profile")
     public ResponseEntity<DoctorResponse> getDoctorProfile(Authentication authentication){
@@ -40,27 +50,66 @@ public class DoctorController {
     @PostMapping("/update-doctor-profile")
     public ResponseEntity<?> updateDoctorProfile(Authentication authentication, @RequestBody DoctorRequest request){
         Users user = (Users) authentication.getPrincipal();
-        doctorService.updateDoctor(user.getId().toString(), request);
-        return ResponseEntity.ok("Doctor profile updated successfully");
+        DoctorResponse response = doctorService.updateDoctor(user.getId().toString(), request);
+        if(response.getName() == null)
+        {
+            return ResponseEntity
+            .status(HttpStatus.BAD_REQUEST)
+            .body("Failed to update doctor profile");
+        }
+        return ResponseEntity
+        .status(HttpStatus.OK)
+        .body(response);
     }
 
     @DeleteMapping("/delete-doctor-profile")
     public ResponseEntity<?> deleteDoctorProfile(Authentication authentication){
         Users user = (Users) authentication.getPrincipal();
-        doctorService.deleteDoctor(user.getId().toString());
-        return ResponseEntity.ok("Doctor Profile Deleted Successfully");
+        int response =doctorService.deleteDoctor(user.getId().toString());
+        if(response == 0)
+        {
+            return ResponseEntity
+            .status(HttpStatus.BAD_REQUEST)
+            .body("Failed to delete doctor profile");
+        }
+        return ResponseEntity
+        .status(HttpStatus.OK)
+        .body("Doctor Profile Deleted Successfully");
     }
 
     @GetMapping("/get-doctor-appointments")
     public ResponseEntity<?> getDoctorAppointments(Authentication authentication){
         Users user = (Users) authentication.getPrincipal();
-        return ResponseEntity.ok(appointmentService.getAppointmentsByDoctor(user.getId().toString()));
+        List<AppointmentResponse> response = appointmentService.getAppointmentsByDoctor(user.getId().toString());
+        if(response == null)
+        {
+            return ResponseEntity
+            .status(HttpStatus.BAD_REQUEST)
+            .body("Failed to get doctor appointments");
+        }
+        if(response.isEmpty())
+        {
+            return ResponseEntity
+            .status(HttpStatus.NOT_FOUND)
+            .body("No appointments found for doctor");
+        }
+        return ResponseEntity
+        .status(HttpStatus.OK)
+        .body(response);
     }
 
     @PostMapping("/update-appointment-status/{appointmentId}")
     public ResponseEntity<?> updateAppointmentStatusByDoctor(@PathVariable String appointmentId, @RequestBody UpdateAppointmentRequest updateAppointmentRequest){
-        appointmentService.updateAppointmentStatusByDoctor(updateAppointmentRequest, appointmentId);
-        return ResponseEntity.ok("Appointment status updated successfully");
+        AppointmentResponse response = appointmentService.updateAppointmentStatusByDoctor(updateAppointmentRequest, appointmentId);
+        if(response == null)
+        {
+            return ResponseEntity
+            .status(HttpStatus.BAD_REQUEST)
+            .body("Failed to update appointment status");
+        }
+        return ResponseEntity
+        .status(HttpStatus.OK)
+        .body("Appointment status updated successfully");
     }
 
     @PostMapping("/create-prescription")
@@ -94,4 +143,39 @@ public class DoctorController {
         return ResponseEntity.ok("Prescription deleted successfully");
     }
     
+    @GetMapping("/get-patient-details/{patientId}")
+    public ResponseEntity<?> getPatientDetails(@PathVariable Long patientId){
+        return ResponseEntity.ok(patientService.getPatientById(patientId.toString()));
+    }
+
+    @GetMapping("/get-all-departments")
+    public ResponseEntity<?> getAllDepartments(){
+        return ResponseEntity.ok(departmentService.getAllDepartments());
+    }
+
+    @GetMapping("/get-doctor-departments-view")
+    public ResponseEntity<?> getDoctorDepartmentsView(){
+        return ResponseEntity.ok(departmentService.getDoctorDepartmentsView());
+    }
+
+    @GetMapping("/get-all-doctors")
+    public ResponseEntity<?> getAllDoctors(){
+        return ResponseEntity.ok(patientService.getAllDoctors());
+    }
+
+    @GetMapping("/get-department/{id}")
+    public ResponseEntity<?> getDepartmentById(@PathVariable Long id){
+        return ResponseEntity.ok(departmentService.getDepartmentById(id));
+    }
+
+    @GetMapping("/get-doctors-by-department/{departmentId}")
+    public ResponseEntity<?> getDoctorsByDepartment(@PathVariable Long departmentId){
+        return ResponseEntity.ok(departmentService.getDoctorsByDepartmentId(departmentId));
+    }
+
+    @GetMapping("/salary")
+    public ResponseEntity<SalaryResponse> getMySalary(Authentication authentication){
+        Users user = (Users) authentication.getPrincipal();
+        return ResponseEntity.ok(salaryService.getSalaryByDoctorId(user.getId()));
+    }
 }

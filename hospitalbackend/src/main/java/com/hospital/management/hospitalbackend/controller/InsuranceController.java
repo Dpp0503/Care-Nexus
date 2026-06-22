@@ -58,4 +58,9 @@ public class InsuranceController {
         return ResponseEntity.ok("Insurance deleted successfully");
     }
 
+    @GetMapping("/fix-db")
+    public ResponseEntity<?> fixDb() {
+        insuranceService.fixConstraint();
+        return ResponseEntity.ok("Constraint dropped (or attempted)!");
+    }
 }

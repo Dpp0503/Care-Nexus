@@ -26,4 +26,5 @@ public class PatientResponse {
     private String medications; 
     private String surgeries; 
     private String familyHistory; 
+    private Boolean isActive;
 }

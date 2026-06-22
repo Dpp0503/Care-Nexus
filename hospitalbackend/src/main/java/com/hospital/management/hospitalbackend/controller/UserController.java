@@ -5,6 +5,7 @@ package com.hospital.management.hospitalbackend.controller;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -16,10 +17,11 @@ import com.hospital.management.hospitalbackend.dto.User.Profile.UpdateProfilePas
 import com.hospital.management.hospitalbackend.dto.User.Profile.UpdateProfileRequest;
 import com.hospital.management.hospitalbackend.model.Users;
 import com.hospital.management.hospitalbackend.repo.UsersRepo;
+import com.hospital.management.hospitalbackend.service.DepartmentService;
 import com.hospital.management.hospitalbackend.service.UserService;
+import com.hospital.management.hospitalbackend.service.PatientService;
 
 import lombok.Data;
-
 
 @RequestMapping("/user")
 @RestController
@@ -29,6 +31,8 @@ public class UserController {
     private final UsersRepo usersRepo;
     private final PasswordEncoder passwordEncoder;
     private final UserService userService;
+    private final DepartmentService departmentService;
+    private final PatientService patientService;
     
     @GetMapping("/get-profile")
     public ResponseEntity<GetProfileResponse> getUserProfile(Authentication authentication){
@@ -54,8 +58,15 @@ public class UserController {
 
     }
 
-
-
-
-  
+    @PostMapping("/submit-role-request")
+    public ResponseEntity<?> submitRoleRequest(Authentication authentication, @RequestBody com.hospital.management.hospitalbackend.dto.User.RoleRequest.SubmitRoleRequest request){
+        Users user = (Users) authentication.getPrincipal();
+        userService.submitRoleRequest(user.getId().toString(), request);
+        return ResponseEntity.ok("Role request submitted successfully");
+    }
+    @GetMapping("/my-role-requests")
+    public ResponseEntity<java.util.List<com.hospital.management.hospitalbackend.dto.User.RoleRequest.RoleRequestResponse>> getMyRoleRequests(Authentication authentication){
+        Users user = (Users) authentication.getPrincipal();
+        return ResponseEntity.ok(userService.getMyRoleRequests(user.getId().toString()));
+    }
 }

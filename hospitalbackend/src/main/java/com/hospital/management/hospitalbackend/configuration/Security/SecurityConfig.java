@@ -1,5 +1,7 @@
 package com.hospital.management.hospitalbackend.configuration.Security;
 
+import java.util.List;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -10,6 +12,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import com.hospital.management.hospitalbackend.model.Enum.RoleType;
 
@@ -23,6 +28,7 @@ public class SecurityConfig {
     @Bean
     public  SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception{
         http
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .csrf(csrf ->csrf.disable())
             .sessionManagement(session->session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
@@ -32,11 +38,24 @@ public class SecurityConfig {
                 .requestMatchers("/user/**").hasAnyRole(RoleType.PATIENT.name(), RoleType.DOCTOR.name(), RoleType.ADMIN.name())
                 .requestMatchers("/test/**").permitAll()
                 .requestMatchers("/auth/**").permitAll()
-                .requestMatchers("/payment/**").hasAnyRole(RoleType.DOCTOR.name(), RoleType.ADMIN.name())
-                .requestMatchers("/insurance/**").hasAnyRole(RoleType.ADMIN.name(), RoleType.DOCTOR.name())
+                .requestMatchers("/payment/**").hasAnyRole(RoleType.DOCTOR.name(), RoleType.ADMIN.name(), RoleType.PATIENT.name())
+                .requestMatchers("/insurance/**").hasAnyRole(RoleType.ADMIN.name(), RoleType.DOCTOR.name(), RoleType.PATIENT.name())
                 .anyRequest().authenticated())
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
             return http.build();                
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource()
+    {
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOrigins(List.of("http://localhost:5173"));
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        configuration.setAllowCredentials(true);
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
     }
 
     @Bean

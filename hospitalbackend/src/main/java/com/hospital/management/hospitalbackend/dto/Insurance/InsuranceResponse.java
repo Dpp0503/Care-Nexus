@@ -17,4 +17,6 @@ public class InsuranceResponse {
     private LocalDate endDate;
     private InsuranceStatus status;
     private Long patientId;    
+    private String patientName;
+    private String patientEmail;
 }

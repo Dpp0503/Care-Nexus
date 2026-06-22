@@ -21,6 +21,17 @@ import lombok.Data;
 public class InsuranceService {
     private final InsuranceRepo insuranceRepo;
     private final PatientRepo patientRepo;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
+    @jakarta.annotation.PostConstruct
+    public void fixConstraint() {
+        try {
+            jdbcTemplate.execute("ALTER TABLE insurance DROP CONSTRAINT IF EXISTS insurance_status_check");
+            System.out.println("Successfully dropped outdated constraint!");
+        } catch (Exception e) {
+            System.out.println("Constraint drop skipped or not needed: " + e.getMessage());
+        }
+    }
 
     public InsuranceResponse addInsurance(InsuranceRequest insuranceRequest)
     {
@@ -61,24 +72,33 @@ public class InsuranceService {
     public InsuranceResponse getInsuranceById(Long id)
     {
         Insurance insurance = insuranceRepo.findById(id).orElseThrow(() -> new RuntimeException("Insurance not found"));
+        checkAndExpireInsurance(insurance);
         return mapToResponse(insurance);
     }
 
     public List<InsuranceResponse> getAllInsurance()
     {
         List<Insurance> insurances = insuranceRepo.findAll();
+        for (Insurance insurance : insurances) {
+            checkAndExpireInsurance(insurance);
+        }
         return insurances.stream().map(this::mapToResponse).collect(Collectors.toList());
     }
 
     public InsuranceResponse getPatientInsurance( Long patientId)
     {
         Insurance insurance = insuranceRepo.findByPatientId(patientId).orElseThrow(() -> new RuntimeException("No Insurance associate with the patient"));
+        checkAndExpireInsurance(insurance);
         return mapToResponse(insurance);
     }
 
     public void deleteInsurance(Long id)
     {
         Insurance insurance = insuranceRepo.findById(id).orElseThrow(() -> new RuntimeException("No insurance found with the given id"));
+        if (insurance.getPatient() != null) {
+            insurance.getPatient().setInsurance(null);
+            patientRepo.save(insurance.getPatient());
+        }
         insuranceRepo.delete(insurance);
     }
 
@@ -93,8 +113,23 @@ public class InsuranceService {
         response.setEndDate(insurance.getEndDate());
         response.setStatus(insurance.getStatus());
         response.setTotalClaimed(insurance.getTotalClaimed());
-        response.setPatientId(insurance.getPatient().getId());
+        if (insurance.getPatient() != null) {
+            response.setPatientId(insurance.getPatient().getId());
+            response.setPatientName(insurance.getPatient().getFirstName() + " " + insurance.getPatient().getLastName());
+            if (insurance.getPatient().getUser() != null) {
+                response.setPatientEmail(insurance.getPatient().getUser().getUsername()); // Assuming username is email
+            }
+        }
         return response;
+    }
+
+    private void checkAndExpireInsurance(Insurance insurance) {
+        if (insurance.getStatus() == com.hospital.management.hospitalbackend.model.Enum.Status.InsuranceStatus.ACTIVE 
+            && insurance.getEndDate() != null 
+            && insurance.getEndDate().isBefore(LocalDate.now())) {
+            insurance.setStatus(com.hospital.management.hospitalbackend.model.Enum.Status.InsuranceStatus.INACTIVE);
+            insuranceRepo.save(insurance);
+        }
     }
 
      private LocalDate parseDate(String dateStr) {

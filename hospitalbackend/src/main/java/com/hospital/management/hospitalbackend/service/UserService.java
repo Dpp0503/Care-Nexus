@@ -22,6 +22,7 @@ public class UserService {
     
     private final UsersRepo usersRepo;
     private final PasswordEncoder passwordEncoder;
+    private final com.hospital.management.hospitalbackend.repo.RoleRequestRepo roleRequestRepo;
 
     public GetProfileResponse getUserProfile(String UserId){
         Optional<Users> user = usersRepo.findById(Long.parseLong(UserId));
@@ -33,11 +34,11 @@ public class UserService {
         return response;
     }
 
+
     public void updateUserProfile(String UserId, UpdateProfileRequest request){
         System.out.println("Updating: "+request);
         Optional<Users> user = usersRepo.findById(Long.parseLong(UserId));
         user.get().setUsername(request.getUsername());
-        user.get().setIsActive(request.isActive());
         usersRepo.save(user.get());
     }
 
@@ -54,5 +55,34 @@ public class UserService {
         }
     }
 
+    public void submitRoleRequest(String UserId, com.hospital.management.hospitalbackend.dto.User.RoleRequest.SubmitRoleRequest request) {
+        Users user = usersRepo.findById(Long.parseLong(UserId)).orElseThrow(() -> new RuntimeException("User not found"));
+        
+        com.hospital.management.hospitalbackend.model.RoleRequest roleRequest = new com.hospital.management.hospitalbackend.model.RoleRequest();
+        roleRequest.setUser(user);
+        roleRequest.setRequestedRole(request.getRequestedRole());
+        roleRequest.setMessage(request.getMessage());
+        roleRequest.setStatus(com.hospital.management.hospitalbackend.model.Enum.RoleRequestStatus.PENDING);
+        roleRequest.setCreatedAt(java.time.LocalDateTime.now());
+        
+        roleRequestRepo.save(roleRequest);
+    }
 
+    public java.util.List<com.hospital.management.hospitalbackend.dto.User.RoleRequest.RoleRequestResponse> getMyRoleRequests(String UserId) {
+        Users user = usersRepo.findById(Long.parseLong(UserId)).orElseThrow(() -> new RuntimeException("User not found"));
+        java.util.List<com.hospital.management.hospitalbackend.model.RoleRequest> requests = roleRequestRepo.findByUser(user);
+        java.util.List<com.hospital.management.hospitalbackend.dto.User.RoleRequest.RoleRequestResponse> response = new java.util.ArrayList<>();
+        
+        for (com.hospital.management.hospitalbackend.model.RoleRequest req : requests) {
+            com.hospital.management.hospitalbackend.dto.User.RoleRequest.RoleRequestResponse res = new com.hospital.management.hospitalbackend.dto.User.RoleRequest.RoleRequestResponse();
+            res.setId(req.getId());
+            res.setUsername(req.getUser().getUsername());
+            res.setRequestedRole(req.getRequestedRole());
+            res.setStatus(req.getStatus());
+            res.setMessage(req.getMessage());
+            res.setCreatedAt(req.getCreatedAt());
+            response.add(res);
+        }
+        return response;
+    }
 }

@@ -16,6 +16,8 @@ import com.hospital.management.hospitalbackend.dto.SignUp.SignUpRequest;
 import com.hospital.management.hospitalbackend.dto.SignUp.SignUpResponse;
 import com.hospital.management.hospitalbackend.model.Users;
 import com.hospital.management.hospitalbackend.model.Enum.RoleType;
+import com.hospital.management.hospitalbackend.model.Patient;
+import com.hospital.management.hospitalbackend.repo.PatientRepo;
 import com.hospital.management.hospitalbackend.repo.UsersRepo;
 
 import jakarta.transaction.Transactional;
@@ -29,6 +31,7 @@ public class AuthService {
     private final JWTTokenGenerationService jwtTokenGenerationService;
     private final UsersRepo userRepo;
     private final PasswordEncoder passwordEncoder;
+    private final PatientRepo patientRepo;
 
     public LoginResponse login(@RequestBody LoginRequest request){
         Authentication auth = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
@@ -36,21 +39,26 @@ public class AuthService {
         LoginResponse response = new LoginResponse();
         response.setUserId(u.getId());
         response.setToken(jwtTokenGenerationService.generateToken(u));
+        response.setRoles(u.getRoles());
         return response;
     }
 
     public SignUpResponse signUp(@RequestBody SignUpRequest request){
+        SignUpResponse response = new SignUpResponse();
+
         if(userRepo.findByUsername(request.getUsername()).isPresent()){
-            throw new RuntimeException("User already exists");
+            response.setUserId(null);
+            response.setUsername(null);
+            return response;
         }
         Users user = new Users();
         user.setUsername(request.getUsername());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
-        user.setRoles(Set.of(RoleType.NONE));
+        Set<RoleType> userRoles = Set.of(RoleType.PATIENT);
+        user.setRoles(userRoles);
         user.setIsActive(true);
         Users savedUser = userRepo.save(user);
 
-        SignUpResponse response = new SignUpResponse();
         response.setUserId(savedUser.getId());
         response.setUsername(savedUser.getUsername());
         return response;

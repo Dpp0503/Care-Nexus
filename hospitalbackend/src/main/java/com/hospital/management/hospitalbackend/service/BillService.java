@@ -194,6 +194,9 @@ public class BillService {
             throw new RuntimeException("Appointment is cancelled");
         }
         Insurance insurance = insuranceRepo.findByPatientId(bill.getPatient().getId()).orElseThrow(()-> new RuntimeException("No Insurance Found for The Patient"));
+        if(insurance.getStatus() != com.hospital.management.hospitalbackend.model.Enum.Status.InsuranceStatus.ACTIVE) {
+            throw new RuntimeException("Insurance is not active. Current status is " + insurance.getStatus());
+        }
         if(insurance.getTotalClaimed()+bill.getAmount() > insurance.getCoverage())
         {
             throw new RuntimeException("Insurance coverage is exceeded");
@@ -211,7 +214,7 @@ public class BillService {
         Appointment appointment = appointmentRepo.findById(bill.getAppointment().getId())
                 .orElseThrow(() -> new RuntimeException("Appointment not found"));
         appointment.setStatus(AppointmentStatus.Completed);
-        appointmentRepo.save(appointment);
+        appointmentRepo.saveAndFlush(appointment);
         return mapToResponse(savedBill);
     }
 

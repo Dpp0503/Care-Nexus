@@ -15,4 +15,7 @@ public class AppointmentResponse {
     private String reason;
     private Long patientId;
     private Long doctorId;
+    private String doctorName;
+    private String departmentName;
+    private Long prescriptionId;
 }

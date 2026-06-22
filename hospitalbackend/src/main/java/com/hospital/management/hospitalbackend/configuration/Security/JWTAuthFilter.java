@@ -28,13 +28,22 @@ public class JWTAuthFilter extends OncePerRequestFilter{
     private final UsersRepo usersRepo;
     public void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         final String authHeader = request.getHeader("Authorization");
+        System.out.println("Authorization Header: " + authHeader);
         if(authHeader == null || !authHeader.startsWith("Bearer "))
         {
             filterChain.doFilter(request, response);
             return;
         }
         String token = authHeader.substring(7);
-        String userId = jwtTokenGenerationService.getUserId(token);
+        String userId = null;
+        
+        try {
+            userId = jwtTokenGenerationService.getUserId(token);
+        } catch (Exception e) {
+            System.out.println("Invalid or expired JWT Token: " + e.getMessage());
+        }
+
+       
 
         if(userId != null && SecurityContextHolder.getContext().getAuthentication()== null)
         {
