@@ -1,95 +1,128 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import getDoctorSalary from "../../../axios/Salary/getDoctorSalary";
-import "../Prescription/DoctorWorkspace.css";
-import DoctorNavbar from "../Doctor/DoctorNavbar.jsx";
+import { Banknote, Calendar, Receipt } from "lucide-react";
+import { motion } from "framer-motion";
 
+import getDoctorSalary from "../../../axios/Salary/getDoctorSalary";
+import { AppShell } from "../../shared/AppShell.jsx";
+import { doctorNavItems } from "../../shared/navConfigs.js";
+import { StatusBadge } from "../../shared/StatusBadge.jsx";
+import { EmptyState, ErrorState } from "../../shared/EmptyState.jsx";
+import { TableSkeleton } from "../../shared/Skeletons.jsx";
 
 const DoctorSalaryView = () => {
-    const navigate = useNavigate();
-    const [salary, setSalary] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
+  const [salary, setSalary] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-    useEffect(() => {
-        const fetchSalary = async () => {
-            try {
-                const res = await getDoctorSalary();
-                setSalary(res);
-            } catch (err) {
-                const errorData = err.response?.data;
-                const errorMsg = typeof errorData === 'string' ? errorData : (errorData?.message || err.message || "");
-                
-                if (errorMsg.includes("No salary found")) {
-                    setSalary(null);
-                } else {
-                    setError(errorMsg);
-                }
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchSalary();
-    }, []);
+  const fetchSalary = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await getDoctorSalary();
+      setSalary(res);
+    } catch (err) {
+      const msg = err.response?.data?.message || err.response?.data || err.message || "";
+      if (typeof msg === 'string' && msg.includes("No salary found")) {
+        setSalary(null);
+      } else {
+        setError(msg || "Failed to load salary details.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    return (
-        <div className="workspace-container">
-            <DoctorNavbar active="My Salary" />
+  useEffect(() => { 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchSalary(); 
+  }, []);
 
-            <div className="workspace-main" style={{overflowY: 'auto'}}>
-                <div className="workspace-header">
-                    <div className="workspace-header-info">
-                        <h1>Doctor Portal</h1>
-                        <p>Salary Contract</p>
-                    </div>
-                    <div>
-                        <button onClick={() => navigate("/logout")} style={{padding: '8px 16px', border: '1px solid #e2e8f0', borderRadius: '6px', background: 'white', cursor: 'pointer'}}>Logout</button>
-                    </div>
-                </div>
-
-                <div className="workspace-content" style={{padding: '40px', display: 'block'}}>
-                    {loading && <div className="loading-overlay" style={{height: '100px'}}>Loading salary details...</div>}
-                    {error && <div style={{ color: "red", padding: "20px" }}>Error: {error}</div>}
-
-                    {!loading && !error && !salary ? (
-                        <div className="empty-state">
-                            <h3 style={{ color: "#0f172a", margin: "0 0 8px 0" }}>No Salary Record Found</h3>
-                            <p style={{ margin: 0 }}>Your salary has not been configured yet. Please contact the administrator.</p>
-                        </div>
-                    ) : (
-                        !loading && !error && salary && (
-                            <div className="workspace-table-section" style={{marginTop: 0, maxWidth: '600px'}}>
-                                <h2>My Salary Contract</h2>
-                                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "15px", borderBottom: "1px solid #e2e8f0", paddingBottom: "15px", marginTop: "24px" }}>
-                                    <span style={{ color: "#64748B", fontWeight: "600", fontSize: '16px' }}>Amount:</span>
-                                    <span style={{ fontSize: "1.2em", fontWeight: "bold", color: "#166534" }}>₹{salary.salary}</span>
-                                </div>
-                                
-                                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "15px", borderBottom: "1px solid #e2e8f0", paddingBottom: "15px" }}>
-                                    <span style={{ color: "#64748B", fontWeight: "600", fontSize: '16px' }}>Billing Cycle:</span>
-                                    <span style={{fontSize: '16px', color: '#0f172a'}}>{salary.startDate} to {salary.endDate}</span>
-                                </div>
-
-                                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "15px", borderBottom: "1px solid #e2e8f0", paddingBottom: "15px" }}>
-                                    <span style={{ color: "#64748B", fontWeight: "600", fontSize: '16px' }}>Status:</span>
-                                    <span className={`badge ${salary.status === 'PAID' ? 'paid' : 'pending'}`}>
-                                        {salary.status}
-                                    </span>
-                                </div>
-
-                                {salary.transactionId && (
-                                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px" }}>
-                                        <span style={{ color: "#64748B", fontWeight: "600", fontSize: '16px' }}>Transaction Ref:</span>
-                                        <span style={{ fontFamily: "monospace", color: "#0f172a", backgroundColor: '#f1f5f9', padding: '4px 8px', borderRadius: '4px' }}>{salary.transactionId}</span>
-                                    </div>
-                                )}
-                            </div>
-                        )
-                    )}
-                </div>
-            </div>
+  return (
+    <AppShell
+      navItems={doctorNavItems}
+      brand="CareNexus"
+      breadcrumb={[
+        { label: "Doctor Portal", path: "/home/doctor" },
+        { label: "My Salary" },
+      ]}
+    >
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-xl font-bold text-slate-900">Salary Contract</h1>
+          <p className="text-sm text-slate-500 mt-0.5">View your current compensation and billing cycles.</p>
         </div>
-    );
+
+        {loading ? (
+          <TableSkeleton rows={3} cols={2} />
+        ) : error ? (
+          <ErrorState message={error} onRetry={fetchSalary} />
+        ) : !salary ? (
+          <EmptyState
+            type="generic"
+            title="No Salary Record"
+            message="Your salary has not been configured yet. Please contact the administrator."
+          />
+        ) : (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25 }}
+            className="max-w-2xl rounded-2xl border border-slate-100 bg-white shadow-sm overflow-hidden"
+          >
+            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50">
+              <h2 className="text-sm font-semibold text-slate-900">Current Contract</h2>
+            </div>
+            
+            <div className="p-6 space-y-6">
+              <div className="flex items-center justify-between pb-6 border-b border-slate-100">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-teal-50">
+                    <Banknote className="h-5 w-5 text-teal-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-slate-500">Contract Amount</p>
+                    <p className="text-2xl font-bold text-slate-900">₹{salary.salary}</p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm font-medium text-slate-500 mb-1">Status</p>
+                  <StatusBadge status={salary.status} />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pb-6 border-b border-slate-100">
+                <div className="flex items-start gap-3">
+                  <Calendar className="h-5 w-5 text-slate-400 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium text-slate-500">Billing Cycle</p>
+                    <p className="font-semibold text-slate-900 mt-0.5">{salary.startDate} to {salary.endDate}</p>
+                  </div>
+                </div>
+                
+                {salary.transactionId && (
+                  <div className="flex items-start gap-3">
+                    <Receipt className="h-5 w-5 text-slate-400 mt-0.5" />
+                    <div>
+                      <p className="text-sm font-medium text-slate-500">Transaction Reference</p>
+                      <p className="font-mono text-xs font-semibold text-slate-700 bg-slate-100 px-2 py-1 rounded mt-1 inline-block">
+                        {salary.transactionId}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+              
+              <div className="rounded-xl bg-blue-50/50 border border-blue-100 p-4">
+                <p className="text-sm text-blue-800">
+                  <span className="font-semibold">Note:</span> If you have any discrepancies regarding your payout or billing cycle dates, please contact the hospital administration.
+                </p>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </div>
+    </AppShell>
+  );
 };
 
 export default DoctorSalaryView;

@@ -33,6 +33,7 @@ public class DoctorService {
          response.setSpecialization(doctor.getSpecialization());
          response.setQualification(doctor.getQualification());
          response.setConsultationFee(doctor.getConsultationFee());
+         response.setBio(doctor.getBio());
          response.setDepartments(doctor.getDepartments());
          response.setIsActive(doctor.getUser().getIsActive());
          return response; 
@@ -53,6 +54,7 @@ public class DoctorService {
             doctor.setSpecialization(request.getSpecialization());
             doctor.setQualification(request.getQualification());
             doctor.setConsultationFee(request.getConsultationFee());
+            doctor.setBio(request.getBio());
             doctorRepo.save(doctor);
             DoctorResponse response = new DoctorResponse();
             response.setId(doctor.getId());
@@ -60,6 +62,7 @@ public class DoctorService {
             response.setSpecialization(doctor.getSpecialization());
             response.setQualification(doctor.getQualification());
             response.setConsultationFee(doctor.getConsultationFee());
+            response.setBio(doctor.getBio());
             response.setDepartments(doctor.getDepartments());
             response.setIsActive(doctor.getUser().getIsActive());
             return response;
@@ -99,5 +102,30 @@ public class DoctorService {
          e.printStackTrace();
          return 0;
        }
+    }
+
+    public java.util.List<DoctorResponse> searchDoctors(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return new java.util.ArrayList<>();
+        }
+        java.util.List<Doctor> doctors = doctorRepo.searchDoctors(keyword);
+        java.util.List<DoctorResponse> responseList = new java.util.ArrayList<>();
+        for (Doctor doctor : doctors) {
+            DoctorResponse response = new DoctorResponse();
+            response.setId(doctor.getId());
+            response.setName(doctor.getName());
+            response.setSpecialization(doctor.getSpecialization());
+            response.setQualification(doctor.getQualification());
+            response.setConsultationFee(doctor.getConsultationFee());
+            response.setBio(doctor.getBio());
+            response.setDepartments(doctor.getDepartments());
+            if (doctor.getUser() != null) {
+                response.setIsActive(doctor.getUser().getIsActive());
+            } else {
+                response.setIsActive(false);
+            }
+            responseList.add(response);
+        }
+        return responseList;
     }
 }

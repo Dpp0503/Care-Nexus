@@ -1,168 +1,249 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { FileText, FilePlus, UserCircle, ClipboardList, Loader2 } from "lucide-react";
+import { motion } from "framer-motion";
+
 import getDoctorAppointments from "../../../axios/Appointment/getDoctorAppointments";
 import getPatientDetails from "../../../axios/Doctor/getPatientDetails";
-import PatientModal from "../../../layouts/Profile/PatientModal";
-import "../Prescription/DoctorWorkspace.css";
-import DoctorNavbar from "../Doctor/DoctorNavbar.jsx";
 
+import { AppShell } from "../../shared/AppShell.jsx";
+import { doctorNavItems } from "../../shared/navConfigs.js";
+import { StatusBadge } from "../../shared/StatusBadge.jsx";
+import { DataTable } from "../../shared/DataTable.jsx";
+import { EmptyState, ErrorState } from "../../shared/EmptyState.jsx";
+import { TableSkeleton } from "../../shared/Skeletons.jsx";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription
+} from "../dialog.tsx";
+
+function formatTime(slot) {
+  if (slot == null) return "N/A";
+  const a  = slot >= 12 ? "PM" : "AM";
+  const h  = slot % 12 || 12;
+  const nh = (slot + 1) % 24;
+  const na = nh >= 12 ? "PM" : "AM";
+  const nh12 = nh % 12 || 12;
+  return `${h}:00 ${a} – ${nh12}:00 ${na}`;
+}
+
+function PatientInfoModal({ patient, open, onClose }) {
+  if (!patient) return null;
+
+  const fields = [
+    { label: "Name",           value: `${patient.firstName} ${patient.lastName}` },
+    { label: "Phone",          value: patient.phoneNumber },
+    { label: "Date of Birth",  value: patient.dateOfBirth },
+    { label: "Gender",         value: patient.gender },
+    { label: "Blood Group",    value: patient.bloodGroup?.replace("_", " ") },
+    { label: "Allergies",      value: patient.allergies      || "None reported"  },
+    { label: "Medical History",value: patient.medicalHistory || "None reported"  },
+    { label: "Medications",    value: patient.medications    || "None reported"  },
+  ];
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <UserCircle className="h-5 w-5 text-primary" strokeWidth={1.75} />
+            Patient Details
+          </DialogTitle>
+          <DialogDescription>
+            Medical history and contact information
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="grid grid-cols-2 gap-3 mt-1">
+          {fields.map(({ label, value }) => (
+            <div key={label} className={label === "Medical History" || label === "Allergies" || label === "Medications" ? "col-span-2" : ""}>
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-0.5">{label}</p>
+              <p className="text-sm text-slate-800">{value || "—"}</p>
+            </div>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export const DoctorAppointments = () => {
-    const navigate = useNavigate();
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
-    const [appointments, setAppointments] = useState([]);
-    
-    const [selectedPatient, setSelectedPatient] = useState(null);
-    const [patientModalLoading, setPatientModalLoading] = useState(false);
+  const navigate = useNavigate();
+  const [loading,      setLoading]      = useState(true);
+  const [error,        setError]        = useState("");
+  const [appointments, setAppointments] = useState([]);
+  const [patient,      setPatient]      = useState(null);
+  const [modalOpen,    setModalOpen]    = useState(false);
+  const [loadingPt,    setLoadingPt]    = useState(false);
 
-    const formatTime = (hourSlot) => {
-        if (hourSlot === null || hourSlot === undefined) return "N/A";
-        const ampm = hourSlot >= 12 ? 'PM' : 'AM';
-        const hours12 = hourSlot % 12 || 12;
-        return `${hours12}:00 ${ampm} - ${hours12 === 12 ? 1 : hours12 + 1}:00 ${hourSlot + 1 >= 12 && hourSlot !== 23 ? 'PM' : 'AM'}`;
-    };
+  const fetchAppointments = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await getDoctorAppointments();
+      if (res.status === 200) setAppointments(res.data);
+      else setError(res.message || "Failed to fetch appointments.");
+    } catch (e) {
+      setError(e.message || "Failed to fetch appointments.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    const formatDate = (dateString) => {
-        if (!dateString) return "N/A";
-        const date = new Date(dateString);
-        return date.toLocaleDateString();
-    };
+  useEffect(() => { fetchAppointments(); }, []);
 
-    const fetchPatientDetails = async (patientId) => {
-        try {
-            setPatientModalLoading(true);
-            setSelectedPatient(null);
-            const res = await getPatientDetails(patientId);
-            if (res.status === 200) {
-                setSelectedPatient(res.data);
-            } else {
-                alert(res.message || "Failed to fetch patient details");
-            }
-        } catch (error) {
-            alert(error.message || "Failed to fetch patient details");
-        } finally {
-            setPatientModalLoading(false);
-        }
-    };
+  const openPatient = async (patientId) => {
+    setLoadingPt(true);
+    setPatient(null);
+    setModalOpen(true);
+    try {
+      const res = await getPatientDetails(patientId);
+      if (res.status === 200) setPatient(res.data);
+      else toast.error("Failed to load patient details.");
+    } catch {
+      toast.error("Failed to load patient details.");
+      setModalOpen(false);
+    } finally {
+      setLoadingPt(false);
+    }
+  };
 
-    const fetchDoctorAppointments = async () => {
-        try {
-            setLoading(true);
-            const res = await getDoctorAppointments();
-            if (res.status === 200) {
-                setAppointments(res.data);
-            } else {
-                setError(res.message || "Failed to fetch appointments");
-            }
-        } catch (error) {
-            setError(error.message || "Failed to fetch appointments");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        fetchDoctorAppointments();
-    }, []);
-
-    const closePatientModal = () => {
-        setSelectedPatient(null);
-    };
-
-    return (
-        <div className="workspace-container">
-            <DoctorNavbar active="Appointments" />
-
-            <div className="workspace-main" style={{overflowY: 'auto'}}>
-                <div className="workspace-header">
-                    <div className="workspace-header-info">
-                        <h1>Doctor Portal</h1>
-                        <p>Appointments</p>
-                    </div>
-                    <div>
-                        <button onClick={() => navigate("/logout")} style={{padding: '8px 16px', border: '1px solid #e2e8f0', borderRadius: '6px', background: 'white', cursor: 'pointer'}}>Logout</button>
-                    </div>
-                </div>
-
-                <div className="workspace-content" style={{padding: '40px', display: 'block'}}>
-                    <div className="workspace-table-section" style={{marginTop: 0}}>
-                        <h2>My Appointments Schedule</h2>
-                        {error && <div style={{ color: "red", marginBottom: "10px" }}>{error}</div>}
-                        {loading && <div className="loading-overlay" style={{height: '100px'}}>Loading your schedule...</div>}
-                        
-                        {!loading && appointments.length === 0 ? (
-                            <div className="empty-state">No appointments scheduled.</div>
-                        ) : (
-                            !loading && (
-                                <table className="workspace-data-table">
-                                    <thead>
-                                        <tr>
-                                            <th>ID</th>
-                                            <th>Date</th>
-                                            <th>Time</th>
-                                            <th>Reason</th>
-                                            <th>Status</th>
-                                            <th>Patient Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {appointments.map((appointment) => (
-                                            <tr key={appointment.id}>
-                                                <td>#{appointment.id}</td>
-                                                <td>{formatDate(appointment.appointmentDate)}</td>
-                                                <td>{formatTime(appointment.hourSlot)}</td>
-                                                <td>{appointment.reason}</td>
-                                                <td>
-                                                    <span className={`badge ${appointment.status.toLowerCase()}`}>
-                                                        {appointment.status}
-                                                    </span>
-                                                </td>
-                                                <td>
-                                                    <div style={{ display: "flex", gap: "8px" }}>
-                                                        <button 
-                                                            onClick={() => fetchPatientDetails(appointment.patientId)}
-                                                            className="btn-action-secondary"
-                                                        >
-                                                            {patientModalLoading && selectedPatient?.id === appointment.patientId ? "Loading..." : "View Patient"}
-                                                        </button>
-                                                        <button 
-                                                            onClick={() => navigate(`/doctor/update-appointment/${appointment.id}`, { state: { appointment } })}
-                                                            className="btn-action-secondary"
-                                                        >
-                                                            Update Status
-                                                        </button>
-                                                        {appointment.prescriptionId ? (
-                                                            <button 
-                                                                onClick={() => navigate(`/doctor/view-prescription/${appointment.prescriptionId}`)}
-                                                                className="btn-action-primary"
-                                                                style={{backgroundColor: '#0284C7'}}
-                                                            >
-                                                                View Prescription
-                                                            </button>
-                                                        ) : (
-                                                            <button 
-                                                                onClick={() => navigate(`/doctor/create-prescription/${appointment.id}`)}
-                                                                className="btn-action-primary"
-                                                            >
-                                                                Create Prescription
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            )
-                        )}
-                    </div>
-                </div>
-            </div>
-
-            <PatientModal patient={selectedPatient} onClose={closePatientModal} />
+  const columns = [
+    {
+      key: "id",
+      header: "Appt #",
+      sortable: true,
+      render: (val) => <span className="font-semibold text-slate-900">#{val}</span>,
+    },
+    {
+      key: "appointmentDate",
+      header: "Date & Time",
+      sortable: true,
+      render: (val, row) => (
+        <div>
+          <p className="font-medium text-slate-800">{val}</p>
+          <p className="text-xs text-slate-500 mt-0.5">{formatTime(row.hourSlot)}</p>
         </div>
-    );
+      ),
+    },
+    {
+      key: "reason",
+      header: "Reason",
+      render: (val) => (
+        <span className="max-w-[180px] block truncate text-slate-600" title={val}>{val || "—"}</span>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      sortable: true,
+      render: (val) => <StatusBadge status={val} type="appointment" />,
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      render: (_val, row) => (
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <button
+            onClick={() => openPatient(row.patientId)}
+            className="flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors"
+          >
+            <UserCircle className="h-3.5 w-3.5" />
+            Patient
+          </button>
+          <button
+            onClick={() => navigate(`/doctor/update-appointment/${row.id}`, { state: { appointment: row } })}
+            className="flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors"
+          >
+            <ClipboardList className="h-3.5 w-3.5" />
+            Update
+          </button>
+          {row.prescriptionId ? (
+            <button
+              onClick={() => navigate(`/doctor/view-prescription/${row.prescriptionId}`)}
+              className="flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200 px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100 transition-colors"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              Prescription
+            </button>
+          ) : (row.status === "Completed" || row.status === "Pending_Payment") ? (
+            <button
+              onClick={() => navigate(`/doctor/create-prescription/${row.id}`)}
+              className="flex items-center gap-1 rounded-md bg-primary/5 border border-primary/20 px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/10 transition-colors"
+            >
+              <FilePlus className="h-3.5 w-3.5" />
+              Add Prescription
+            </button>
+          ) : null}
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <AppShell
+      navItems={doctorNavItems}
+      brand="CareNexus"
+      breadcrumb={[
+        { label: "Doctor Portal", path: "/home/doctor" },
+        { label: "Appointments" },
+      ]}
+    >
+      <div className="space-y-5">
+        <div>
+          <h1 className="text-xl font-bold text-slate-900">My Appointments</h1>
+          <p className="text-sm text-slate-500 mt-0.5">Patient schedule and clinical actions</p>
+        </div>
+
+        {loading && <TableSkeleton rows={6} cols={5} />}
+        {!loading && error && <ErrorState message={error} onRetry={fetchAppointments} />}
+        {!loading && !error && appointments.length === 0 && (
+          <EmptyState type="appointments" title="No appointments" message="You have no appointments scheduled." />
+        )}
+        {!loading && !error && appointments.length > 0 && (
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
+            <DataTable columns={columns} data={appointments} />
+          </motion.div>
+        )}
+      </div>
+
+      {/* Patient Details Modal */}
+      <Dialog open={modalOpen} onOpenChange={setModalOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserCircle className="h-5 w-5 text-primary" strokeWidth={1.75} />
+              Patient Details
+            </DialogTitle>
+          </DialogHeader>
+
+          {loadingPt ? (
+            <div className="flex items-center justify-center py-10">
+              <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            </div>
+          ) : patient ? (
+            <div className="grid grid-cols-2 gap-3 mt-1">
+              {[
+                { label: "Full Name",       value: `${patient.firstName} ${patient.lastName}` },
+                { label: "Phone",           value: patient.phoneNumber },
+                { label: "Date of Birth",   value: patient.dateOfBirth },
+                { label: "Gender",          value: patient.gender },
+                { label: "Blood Group",     value: patient.bloodGroup?.replace("_", " ") },
+                { label: "Allergies",       value: patient.allergies      || "None reported", full: true },
+                { label: "Medical History", value: patient.medicalHistory || "None reported", full: true },
+                { label: "Medications",     value: patient.medications    || "None reported", full: true },
+              ].map(({ label, value, full }) => (
+                <div key={label} className={full ? "col-span-2" : ""}>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-0.5">{label}</p>
+                  <p className="text-sm text-slate-800">{value || "—"}</p>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </AppShell>
+  );
 };
 
 export default DoctorAppointments;

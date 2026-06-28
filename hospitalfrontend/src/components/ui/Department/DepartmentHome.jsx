@@ -1,193 +1,207 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Building2, Trash2, Edit, Eye, Plus } from "lucide-react";
+import { motion } from "framer-motion";
+
 import getAllDepartment from "../../../axios/Department/getAllDepartment";
 import getAllDoctors from "../../../axios/Admin/getAllDoctors";
 import deleteDepartment from "../../../axios/Department/deleteDepartment";
-import "../Profile/PatientDashboard.css";
-import "../Admin/AdminCommandCenter.css";
-import AdminNavbar from "../Admin/AdminNavbar.jsx";
-import PatientNavbar from "../Profile/PatientNavbar.jsx";
+
+import { AppShell } from "../../shared/AppShell.jsx";
+import { adminNavItems, patientNavItems } from "../../shared/navConfigs.js";
+import { DataTable } from "../../shared/DataTable.jsx";
+import { EmptyState, ErrorState } from "../../shared/EmptyState.jsx";
+import { TableSkeleton } from "../../shared/Skeletons.jsx";
+import { ConfirmDialog } from "../../shared/ConfirmDialog.jsx";
 
 export const DepartmentHome = () => {
+  const navigate = useNavigate();
+  const auth = useSelector((s) => s.auth);
+  const isAdmin = auth?.roles?.includes("ADMIN");
 
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState("");
-    const [departments, setDepartments] = useState([]);
-    const [doctors, setDoctors] = useState([]);
-    const auth = useSelector((state) => state.auth);
-    const isAdmin = auth?.roles?.includes('ADMIN');
-    const navigate = useNavigate();
-    
-    function toAddDepartment () {
-        navigate("/admin/add-department");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [departments, setDepartments] = useState([]);
+  const [doctors, setDoctors] = useState([]);
+  const [deletePending, setDeletePending] = useState(null); // id to delete
+  const [deleting, setDeleting] = useState(false);
+
+  const fetchData = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [deptRes, docRes] = await Promise.all([
+        getAllDepartment(),
+        getAllDoctors().catch(() => ({ data: [] }))
+      ]);
+      setDepartments(deptRes.status === 200 ? deptRes.data : []);
+      setDoctors(docRes.data || []);
+    } catch (err) {
+      setError(err.response?.data || err.message || "Failed to load departments.");
+    } finally {
+      setLoading(false);
     }
+  };
 
-    const fetchDoctors = async () => {
-        try{
-            const result = await getAllDoctors();
-            if (result.status === 200) {
-                setDoctors(result.data);
-            }
-        }
-        catch(e)
-        {
-            console.error("Failed to fetch doctors: ", e);
-        }
+  useEffect(() => { 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchData(); 
+  }, []);
+
+  const handleDelete = async () => {
+    if (!deletePending) return;
+    setDeleting(true);
+    try {
+      const res = await deleteDepartment(deletePending);
+      if (res.status === 200) {
+        toast.success("Department deleted successfully.");
+        fetchData();
+      } else {
+        toast.error("Failed to delete department.");
+      }
+    } catch (err) {
+      toast.error(err.response?.data || err.message || "Failed to delete department.");
+    } finally {
+      setDeleting(false);
+      setDeletePending(null);
     }
+  };
 
-    const fetchAllDepartments = async () => {
-        try{
-            setLoading(true);
-            setError("");
-            const result = await getAllDepartment();
-            if (result.status === 200) {
-                setDepartments(result.data);
-            }
-        }
-        catch(e)
-        {
-            setError(e.response?.data || e.message || "Something went wrong fetching departments");
-        }
-        finally
-        {
-            setLoading(false);
-        }
-    }
-
-    const toDelete = async(id) => {
-        if(!window.confirm("Are you sure you want to delete this department?")) return;
-        try{
-            setLoading(true);
-            setError("");
-            const result = await deleteDepartment(id);
-            if (result.status === 200) {
-                fetchAllDepartments();
-            }
-        }
-        catch(e)
-        {
-            setError(e.response?.data || e.message || "Failed to delete department");
-        }
-        finally
-        {
-            setLoading(false);
-        }
-    }
-
-    const toUpdate = async(id) => {
-        navigate(`/admin/update-department/${id}`);
-    }
-
-    const toView = async (id) => {
-        navigate(`/department/details/${id}`)
-    }
-
-    useEffect(()=> {
-        fetchDoctors();
-        fetchAllDepartments();
-    },[])
-
-    const renderSidebar = () => {
-        if (isAdmin) {
-            return <AdminNavbar active="Departments" />;
-        } else {
-            return <PatientNavbar active="Departments" />;
-        }
-    };
-
-    return(
-        <div className={isAdmin ? "admin-dashboard-container" : "dashboard-container"}>
-            {renderSidebar()}
-
-            <div className={isAdmin ? "admin-main" : "main-content"}>
-                <div className={isAdmin ? "admin-header" : "header"}>
-                    <div>
-                        <span style={{color: '#64748B', fontSize: '14px'}}>
-                            {isAdmin ? 'Admin Portal' : 'Patient Portal'} / <b>Hospital Departments</b>
-                        </span>
-                    </div>
-                    <div>
-                        <button onClick={() => navigate("/logout")} style={{padding: '8px 16px', border: '1px solid #e2e8f0', borderRadius: '6px', background: 'white', cursor: 'pointer'}}>Logout</button>
-                    </div>
-                </div>
-
-                <div className="workspace-content" style={{display: 'block'}}>
-                    <div className="workspace-table-section" style={{marginTop: 0}}>
-                        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px'}}>
-                            <div>
-                                <h2 style={{margin: '0 0 8px 0'}}>Hospital Departments</h2>
-                                <p style={{margin: 0, color: '#64748B'}}>View all clinical departments, heads, and assigned medical staff.</p>
-                            </div>
-                            {isAdmin && (
-                                <button onClick={toAddDepartment} className="btn-action-primary" style={{padding: '10px 20px'}}>+ Add Department</button>
-                            )}
-                        </div>
-
-                        {error && <div style={{ color: "red", padding: "16px", backgroundColor: "#FEE2E2", borderRadius: "8px", marginBottom: "16px" }}>{error}</div>}
-                        {loading && <div className="loading-overlay" style={{height: '100px'}}>Loading departments...</div>}
-
-                        {!loading && !error && departments.length === 0 ? (
-                            <div className="empty-state">
-                                <h3 style={{ color: "#0f172a", margin: "0 0 8px 0" }}>No Departments Found</h3>
-                                <p style={{ margin: 0 }}>There are currently no departments configured in the system.</p>
-                            </div>
-                        ) : (
-                            !loading && !error && (
-                                <table className="workspace-data-table">
-                                    <thead>
-                                        <tr>
-                                            <th>ID</th>
-                                            <th>Department Name</th>
-                                            <th>Description</th>
-                                            <th>Head Doctor</th>
-                                            <th>Doctors Assigned</th>
-                                            <th>Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {departments.map((dept) => (
-                                            <tr key={dept.id}>
-                                                <td style={{fontWeight: '500', color: '#64748B'}}>#{dept.id}</td>
-                                                <td style={{fontWeight: '600', color: '#0F766E'}}>{dept.name}</td>
-                                                <td><div style={{maxWidth: '250px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}} title={dept.description}>{dept.description}</div></td>
-                                                <td style={{fontWeight: '500'}}>
-                                                    {doctors.find((doctor) => doctor.id === dept.headDoctorId) ? `Dr. ${doctors.find((doctor) => doctor.id === dept.headDoctorId).name}` : <span style={{color: '#94a3b8'}}>Not Assigned</span>}
-                                                </td>
-                                                <td>
-                                                    {dept.doctorIds && dept.doctorIds.length > 0 ? (
-                                                        <span title={dept.doctorIds.map(d=> d.name).join(", ")} style={{color: '#0f172a'}}>
-                                                            {dept.doctorIds.slice(0,2).map(d=> d.name).join(", ")}
-                                                            {dept.doctorIds.length > 2 && (
-                                                                <span style={{ color: "#0284C7", cursor: "help", marginLeft: "4px", fontWeight: '600' }}>
-                                                                    +{dept.doctorIds.length - 2}
-                                                                </span>
-                                                            )}
-                                                        </span>
-                                                    ) : <span style={{color: '#94a3b8'}}>None</span>}
-                                                </td>
-                                                <td>
-                                                    <div style={{display: 'flex', gap: '8px'}}>
-                                                        <button className="btn-action-secondary" onClick={() => toView(dept.id)}>View</button>
-                                                        {isAdmin && (
-                                                            <>
-                                                                <button className="btn-action-primary" onClick={() => toUpdate(dept.id)}>Edit</button>
-                                                                <button className="btn-action-secondary" onClick={() => toDelete(dept.id)} style={{color: '#ef4444', borderColor: '#ef4444', backgroundColor: 'transparent'}}>Delete</button>
-                                                            </>
-                                                        )}
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            )
-                        )}
-                    </div>
-                </div>
-            </div>
+  const columns = [
+    {
+      key: "id",
+      header: "ID",
+      sortable: true,
+      render: (val) => <span className="font-semibold text-slate-900">#{val}</span>,
+    },
+    {
+      key: "name",
+      header: "Department",
+      sortable: true,
+      render: (val) => (
+        <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
+          <Building2 className="h-4 w-4 text-slate-400" strokeWidth={1.75} />
+          {val}
+        </span>
+      ),
+    },
+    {
+      key: "description",
+      header: "Description",
+      render: (val) => (
+        <div className="max-w-[200px] truncate text-slate-600 text-sm" title={val}>
+          {val}
         </div>
-    )
-}
+      ),
+    },
+    {
+      key: "headDoctorId",
+      header: "Head Doctor",
+      render: (val) => {
+        const doc = doctors.find((d) => d.id === val);
+        return doc ? (
+          <span className="font-medium text-slate-800">Dr. {doc.name}</span>
+        ) : (
+          <span className="text-slate-400 text-sm italic">Not Assigned</span>
+        );
+      },
+    },
+    {
+      key: "doctorIds",
+      header: "Staff",
+      render: (val) => {
+        if (!val || val.length === 0) return <span className="text-slate-400 text-sm italic">None</span>;
+        const count = val.length;
+        return (
+          <span className="text-sm text-slate-700">
+            {count} {count === 1 ? "Doctor" : "Doctors"}
+          </span>
+        );
+      },
+    },
+    {
+      key: "id",
+      header: "Actions",
+      render: (_val, row) => (
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => navigate(`/department/details/${row.id}`)}
+            className="flex items-center gap-1 rounded-md bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors"
+          >
+            <Eye className="h-3.5 w-3.5" /> View
+          </button>
+          {isAdmin && (
+            <>
+              <button
+                onClick={() => navigate(`/admin/update-department/${row.id}`)}
+                className="flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200 px-2.5 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-100 transition-colors"
+              >
+                <Edit className="h-3.5 w-3.5" /> Edit
+              </button>
+              <button
+                onClick={() => setDeletePending(row.id)}
+                className="flex items-center gap-1 rounded-md bg-red-50 border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-100 transition-colors"
+              >
+                <Trash2 className="h-3.5 w-3.5" /> Delete
+              </button>
+            </>
+          )}
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <AppShell
+      navItems={isAdmin ? adminNavItems : patientNavItems}
+      brand="CareNexus"
+      breadcrumb={[
+        { label: isAdmin ? "Admin Portal" : "Patient Portal", path: isAdmin ? "/home/admin" : "/home/patient" },
+        { label: "Departments" },
+      ]}
+    >
+      <div className="space-y-5">
+        <div className="flex items-center justify-between flex-wrap gap-4">
+          <div>
+            <h1 className="text-xl font-bold text-slate-900">Hospital Departments</h1>
+            <p className="text-sm text-slate-500 mt-0.5">View clinical departments, heads, and assigned medical staff</p>
+          </div>
+          {isAdmin && (
+            <button
+              onClick={() => navigate("/admin/add-department")}
+              className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 transition-colors"
+            >
+              <Plus className="h-4 w-4" /> Add Department
+            </button>
+          )}
+        </div>
+
+        {loading && <TableSkeleton rows={5} cols={6} />}
+        {!loading && error && <ErrorState message={error} onRetry={fetchData} />}
+        {!loading && !error && departments.length === 0 && (
+          <EmptyState type="generic" title="No departments" message="There are currently no departments configured." />
+        )}
+        {!loading && !error && departments.length > 0 && (
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
+            <DataTable columns={columns} data={departments} />
+          </motion.div>
+        )}
+      </div>
+
+      <ConfirmDialog
+        open={!!deletePending}
+        onOpenChange={(v) => { if (!v) setDeletePending(null); }}
+        title="Delete department?"
+        description="This will remove the department from the system. This cannot be undone."
+        confirmText="Delete"
+        variant="danger"
+        onConfirm={handleDelete}
+        loading={deleting}
+      />
+    </AppShell>
+  );
+};
 
 export default DepartmentHome;

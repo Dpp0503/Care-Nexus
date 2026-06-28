@@ -1,4 +1,4 @@
-import DepartmentHome from "../../components/ui/Department/DepartmentHome"
+import DepartmentHome from "../../components/ui/Department/DepartmentHome.jsx"
 
 export const DepartmentHomePage = () => {
     return (

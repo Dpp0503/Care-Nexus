@@ -208,6 +208,50 @@ public class AppointmentService {
         }
     }
 
+    public List<AppointmentResponse> searchAppointmentsByDoctor(Long doctorId, String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return new java.util.ArrayList<>();
+        }
+        
+        String cleanKeyword = keyword.toLowerCase().replace("appointment", "").replace("#", "").trim();
+        Long searchId = -1L;
+        try {
+            searchId = Long.parseLong(cleanKeyword);
+        } catch (NumberFormatException e) {
+            // Not a number
+        }
+
+        List<Appointment> appointments;
+        if (searchId != -1L) {
+            appointments = appointmentRepo.searchAppointmentsByDoctorWithId(doctorId, keyword, searchId);
+        } else {
+            appointments = appointmentRepo.searchAppointmentsByDoctor(doctorId, keyword);
+        }
+
+        return appointments.stream().map(appointment -> {
+                AppointmentResponse appointmentResponse = new AppointmentResponse();
+                appointmentResponse.setId(appointment.getId());
+                appointmentResponse.setAppointmentDate(appointment.getAppointmentDate());
+                appointmentResponse.setHourSlot(appointment.getHourSlot());
+                appointmentResponse.setReason(appointment.getReason());
+                if (appointment.getBill() != null && 
+                    (appointment.getBill().getStatus() == com.hospital.management.hospitalbackend.model.Enum.Status.BillStatus.PAYMENT_INSURANCE ||
+                     appointment.getBill().getStatus() == com.hospital.management.hospitalbackend.model.Enum.Status.BillStatus.PAID ||
+                     appointment.getBill().getStatus() == com.hospital.management.hospitalbackend.model.Enum.Status.BillStatus.PAID_BY_CASH)) {
+                    appointmentResponse.setStatus(com.hospital.management.hospitalbackend.model.Enum.Status.AppointmentStatus.Completed);
+                } else {
+                    appointmentResponse.setStatus(appointment.getStatus());
+                }
+                appointmentResponse.setPatientId(appointment.getPatient().getId());
+                appointmentResponse.setDoctorId(appointment.getDoctor().getId());
+                appointmentResponse.setDoctorName(appointment.getDoctor().getName());
+                if (appointment.getPrescription() != null) {
+                    appointmentResponse.setPrescriptionId(appointment.getPrescription().getId());
+                }
+                return appointmentResponse;
+        }).collect(Collectors.toList());
+    }
+
     public AppointmentResponse updateAppointmentStatusByDoctor(UpdateAppointmentRequest updateAppointmentRequest, String appointmentId)
     {
        try {

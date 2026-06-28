@@ -13,6 +13,7 @@ public class DoctorResponse {
     private String specialization;
     private String qualification;
     private Double consultationFee;
+    private String bio;
     @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"doctors", "headDoctor"})
     private Set<Department> departments;
     private Boolean isActive;

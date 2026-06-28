@@ -1,107 +1,127 @@
 import { useState } from "react";
+import { Loader2, X } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
+
 import setSalary from "../../../axios/Salary/setSalary";
 
 const SetSalaryModal = ({ doctor, currentSalary, onClose, onSuccess }) => {
-    const [form, setForm] = useState({
-        salary: currentSalary?.salary || "",
-        startDate: currentSalary?.startDate || "",
-        endDate: currentSalary?.endDate || ""
-    });
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState("");
+  const [form, setForm] = useState({
+    salary: currentSalary?.salary || "",
+    startDate: currentSalary?.startDate || "",
+    endDate: currentSalary?.endDate || "",
+  });
+  const [loading, setLoading] = useState(false);
 
-    const onChange = (e) => {
-        setForm({...form, [e.target.name]: e.target.value});
-    };
+  const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        try {
-            setLoading(true);
-            const payload = {
-                ...form,
-                salary: parseFloat(form.salary)
-            };
-            await setSalary(doctor.id, payload);
-            onSuccess();
-        } catch (err) {
-            const errorData = err.response?.data;
-            const errorMsg = typeof errorData === 'string' ? errorData : (errorData?.message || err.message || "An error occurred");
-            setError(errorMsg);
-        } finally {
-            setLoading(false);
-        }
-    };
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const payload = {
+        ...form,
+        salary: parseFloat(form.salary),
+      };
+      await setSalary(doctor.id, payload);
+      onSuccess();
+    } catch (err) {
+      toast.error(err.response?.data?.message || err.message || "Failed to save salary.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    return (
-        <div style={{
-            position: "fixed", top: 0, left: 0, right: 0, bottom: 0, 
-            backgroundColor: "rgba(0,0,0,0.5)", display: "flex", 
-            justifyContent: "center", alignItems: "center", zIndex: 1000
-        }}>
-            <div style={{
-                backgroundColor: "white", padding: "20px", borderRadius: "8px", 
-                width: "400px", maxWidth: "90%"
-            }}>
-                <h3 style={{ marginTop: 0 }}>Set Salary for Dr. {doctor.name}</h3>
-                {error && <div style={{ color: "red", marginBottom: "10px", fontSize: "0.9em" }}>{error}</div>}
-                
-                <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "15px" }}>
-                    <div>
-                        <label style={{ display: "block", marginBottom: "5px", fontWeight: "bold" }}>Amount (₹)</label>
-                        <input 
-                            type="number" 
-                            name="salary" 
-                            value={form.salary} 
-                            onChange={onChange} 
-                            required 
-                            min="0"
-                            style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid #ccc" }}
-                        />
-                    </div>
-                    
-                    <div>
-                        <label style={{ display: "block", marginBottom: "5px", fontWeight: "bold" }}>Start Date</label>
-                        <input 
-                            type="date" 
-                            name="startDate" 
-                            value={form.startDate} 
-                            onChange={onChange} 
-                            required 
-                            style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid #ccc" }}
-                        />
-                    </div>
-
-                    <div>
-                        <label style={{ display: "block", marginBottom: "5px", fontWeight: "bold" }}>End Date</label>
-                        <input 
-                            type="date" 
-                            name="endDate" 
-                            value={form.endDate} 
-                            onChange={onChange} 
-                            required 
-                            style={{ width: "100%", padding: "8px", borderRadius: "4px", border: "1px solid #ccc" }}
-                        />
-                    </div>
-
-                    <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
-                        <button type="submit" disabled={loading} style={{
-                            flex: 1, padding: "10px", backgroundColor: "#007bff", color: "white", 
-                            border: "none", borderRadius: "4px", cursor: "pointer"
-                        }}>
-                            {loading ? "Saving..." : "Save Salary"}
-                        </button>
-                        <button type="button" onClick={onClose} style={{
-                            flex: 1, padding: "10px", backgroundColor: "#ccc", color: "#333", 
-                            border: "none", borderRadius: "4px", cursor: "pointer"
-                        }}>
-                            Cancel
-                        </button>
-                    </div>
-                </form>
+  return (
+    <AnimatePresence>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm"
+          onClick={onClose}
+        />
+        
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95, y: 10 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.95, y: 10 }}
+          className="relative w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl"
+        >
+          <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+            <div>
+              <h3 className="text-lg font-bold text-slate-900">Set Salary</h3>
+              <p className="text-sm text-slate-500">Dr. {doctor?.name}</p>
             </div>
-        </div>
-    );
+            <button onClick={onClose} className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">Amount (₹)</label>
+              <input
+                type="number"
+                name="salary"
+                value={form.salary}
+                onChange={onChange}
+                required
+                min="0"
+                placeholder="e.g. 50000"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+              />
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">Start Date</label>
+                <input
+                  type="date"
+                  name="startDate"
+                  value={form.startDate}
+                  onChange={onChange}
+                  required
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">End Date</label>
+                <input
+                  type="date"
+                  name="endDate"
+                  value={form.endDate}
+                  onChange={onChange}
+                  required
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                />
+              </div>
+            </div>
+
+            <div className="pt-4 flex gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={loading}
+                className="flex-1 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary/90 transition-colors disabled:opacity-60"
+              >
+                {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+                {loading ? "Saving…" : "Save Salary"}
+              </button>
+            </div>
+          </form>
+        </motion.div>
+      </div>
+    </AnimatePresence>
+  );
 };
 
 export default SetSalaryModal;

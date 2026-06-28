@@ -13,4 +13,5 @@ public class BillResponse {
     private BillStatus status;
     private Long patient;
     private Long appointment;
+    private java.time.LocalDateTime paymentDate;
 }

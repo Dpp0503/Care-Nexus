@@ -58,6 +58,12 @@ public class UserService {
     public void submitRoleRequest(String UserId, com.hospital.management.hospitalbackend.dto.User.RoleRequest.SubmitRoleRequest request) {
         Users user = usersRepo.findById(Long.parseLong(UserId)).orElseThrow(() -> new RuntimeException("User not found"));
         
+        boolean hasPending = roleRequestRepo.findByUser(user).stream()
+            .anyMatch(r -> r.getStatus() == com.hospital.management.hospitalbackend.model.Enum.RoleRequestStatus.PENDING);
+        if (hasPending) {
+            throw new RuntimeException("You already have a pending role request.");
+        }
+        
         com.hospital.management.hospitalbackend.model.RoleRequest roleRequest = new com.hospital.management.hospitalbackend.model.RoleRequest();
         roleRequest.setUser(user);
         roleRequest.setRequestedRole(request.getRequestedRole());
@@ -84,5 +90,21 @@ public class UserService {
             response.add(res);
         }
         return response;
+    }
+
+    public java.util.List<GetProfileResponse> searchUsers(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return new java.util.ArrayList<>();
+        }
+        java.util.List<Users> users = usersRepo.searchUsers(keyword);
+        java.util.List<GetProfileResponse> responseList = new java.util.ArrayList<>();
+        for (Users user : users) {
+            GetProfileResponse response = new GetProfileResponse();
+            response.setUserName(user.getUsername());
+            response.setActive(user.getIsActive());
+            response.setRole(user.getRoles().toString());
+            responseList.add(response);
+        }
+        return responseList;
     }
 }

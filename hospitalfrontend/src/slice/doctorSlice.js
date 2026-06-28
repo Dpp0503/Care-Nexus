@@ -24,7 +24,7 @@ const doctorSlice = createSlice({
             state.isComplete = action.payload.isComplete;
         },
 
-        unsetDoctor: (state,action) => {
+        unsetDoctor: (state) => {
             state.id = null;
             state.name = "";
             state.specialization = "";

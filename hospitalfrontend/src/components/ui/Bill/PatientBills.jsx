@@ -1,154 +1,202 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { motion } from "framer-motion";
+
 import patientGetMyBills from "../../../axios/Bills/patientGetMyBills";
 import patientGetBillByStatus from "../../../axios/Bills/patientGetBillByStatus";
 import patientPayBillInsurance from "../../../axios/Bills/patientPayBillInsurance";
-import "../Profile/PatientDashboard.css";
-import PatientNavbar from "../Profile/PatientNavbar.jsx";
 
+import { AppShell } from "../../shared/AppShell.jsx";
+import { patientNavItems } from "../../shared/navConfigs.js";
+import { StatusBadge } from "../../shared/StatusBadge.jsx";
+import { DataTable } from "../../shared/DataTable.jsx";
+import { EmptyState, ErrorState } from "../../shared/EmptyState.jsx";
+import { TableSkeleton } from "../../shared/Skeletons.jsx";
+import { ConfirmDialog } from "../../shared/ConfirmDialog.jsx";
+
+const FILTER_OPTIONS = [
+  { value: "ALL",               label: "All Bills"           },
+  { value: "PENDING",           label: "Pending"             },
+  { value: "OVERDUE",           label: "Overdue"             },
+  { value: "PAID",              label: "Paid (Online)"       },
+  { value: "PAID_BY_CASH",      label: "Paid (Cash)"         },
+  { value: "PAYMENT_INSURANCE", label: "Paid (Insurance)"    },
+];
 
 export const PatientBills = () => {
-    const [bills, setBills] = useState([]);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState("");
-    const [filter, setFilter] = useState("ALL");
-    const navigate = useNavigate();
+  const navigate = useNavigate();
+  const [bills,       setBills]       = useState([]);
+  const [loading,     setLoading]     = useState(true);
+  const [error,       setError]       = useState("");
+  const [filter,      setFilter]      = useState("ALL");
+  const [payingId,    setPayingId]    = useState(null);   // bill being paid via insurance
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pendingBill, setPendingBill] = useState(null);
 
-    const fetchBills = async () => {
-        try {
-            setLoading(true);
-            setError("");
-            let res;
-            if (filter === "ALL") {
-                res = await patientGetMyBills();
-            } else {
-                res = await patientGetBillByStatus(filter);
-            }
-            setBills(res.data);
-        } catch (err) {
-            setError(err.response?.data?.message || err.message || "Failed to fetch bills");
-        } finally {
-            setLoading(false);
-        }
-    };
+  const fetchBills = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = filter === "ALL"
+        ? await patientGetMyBills()
+        : await patientGetBillByStatus(filter);
+      setBills(res.data || []);
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || "Failed to load bills.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    useEffect(() => {
+  useEffect(() => { fetchBills(); }, [filter]);
+
+  const openInsurancePay = (bill) => {
+    setPendingBill(bill);
+    setConfirmOpen(true);
+  };
+
+  const handleInsurancePay = async () => {
+    if (!pendingBill) return;
+    setPayingId(pendingBill.id);
+    try {
+      const res = await patientPayBillInsurance(pendingBill.id);
+      if (res.status === 200) {
+        toast.success("Bill paid via insurance.");
         fetchBills();
-    }, [filter]);
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to pay with insurance.");
+    } finally {
+      setPayingId(null);
+      setConfirmOpen(false);
+      setPendingBill(null);
+    }
+  };
 
-    const handleFilterChange = (e) => {
-        setFilter(e.target.value);
-    };
+  const columns = [
+    {
+      key: "id",
+      header: "Bill #",
+      sortable: true,
+      render: (val) => <span className="font-semibold text-slate-900">#{val}</span>,
+    },
+    {
+      key: "appointment",
+      header: "Appointment",
+      render: (val) => <span className="text-slate-600">Appt #{val}</span>,
+    },
+    {
+      key: "amount",
+      header: "Amount",
+      sortable: true,
+      render: (val) => <span className="font-semibold text-slate-900">₹{val}</span>,
+    },
+    {
+      key: "status",
+      header: "Status",
+      sortable: true,
+      render: (val) => <StatusBadge status={val} type="bill" />,
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      render: (_val, row) => {
+        const isPending = row.status === "PENDING" || row.status === "OVERDUE";
+        if (!isPending) {
+          return <span className="text-xs text-slate-400 font-medium">Settled</span>;
+        }
+        return (
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => navigate(`/patient/pay-bill/${row.id}`)}
+              className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary/90 transition-colors"
+            >
+              Pay Online
+            </button>
+            <button
+              onClick={() => openInsurancePay(row)}
+              disabled={payingId === row.id}
+              className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors"
+            >
+              Use Insurance
+            </button>
+          </div>
+        );
+      },
+    },
+  ];
 
-    return (
-        <div className="dashboard-container">
-            <PatientNavbar active="Bills & Payments" />
-
-            {/* Main Content */}
-            <div className="main-content">
-                <div className="header">
-                    <div>
-                        <span style={{color: '#64748B', fontSize: '14px'}}>Patient Portal / <b>Bills & Payments</b></span>
-                    </div>
-                    <div>
-                        <button onClick={() => navigate("/logout")} style={{padding: '8px 16px', border: '1px solid #e2e8f0', borderRadius: '6px', background: 'white', cursor: 'pointer'}}>Logout</button>
-                    </div>
-                </div>
-
-                <div className="workspace-content" style={{display: 'block'}}>
-                    <div className="workspace-table-section" style={{marginTop: 0}}>
-                        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px'}}>
-                            <h2 style={{margin: 0}}>My Billing History</h2>
-                            
-                            <div style={{display: 'flex', alignItems: 'center', gap: '12px'}}>
-                                <label style={{fontSize: '14px', color: '#64748B', fontWeight: '500'}}>Filter:</label>
-                                <select 
-                                    value={filter} 
-                                    onChange={handleFilterChange} 
-                                    style={{padding: '8px 16px', borderRadius: '6px', border: '1px solid #cbd5e1', backgroundColor: '#fff', fontSize: '14px', color: '#0f172a', outline: 'none', cursor: 'pointer'}}
-                                >
-                                    <option value="ALL">All Bills</option>
-                                    <option value="PENDING">Pending</option>
-                                    <option value="PAID">Paid (Online)</option>
-                                    <option value="PAID_BY_CASH">Paid (Cash)</option>
-                                    <option value="PAYMENT_INSURANCE">Paid (Insurance)</option>
-                                    <option value="OVERDUE">Overdue</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        {error && <div style={{ color: "red", padding: "16px", backgroundColor: "#FEE2E2", borderRadius: "8px", marginBottom: "16px" }}>{error}</div>}
-                        {loading && <div className="loading-overlay" style={{height: '100px'}}>Loading bills...</div>}
-                        
-                        {!loading && !error && bills.length === 0 ? (
-                            <div className="empty-state">
-                                <h3 style={{ color: "#0f172a", margin: "0 0 8px 0" }}>No Bills Found</h3>
-                                <p style={{ margin: 0 }}>There are no bills matching your selected filter.</p>
-                            </div>
-                        ) : (
-                            !loading && !error && (
-                                <table className="workspace-data-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Bill ID</th>
-                                            <th>Appointment ID</th>
-                                            <th>Amount</th>
-                                            <th>Status</th>
-                                            <th>Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {bills.map((bill) => (
-                                            <tr key={bill.id}>
-                                                <td style={{fontWeight: '500', color: '#0f172a'}}>#{bill.id}</td>
-                                                <td style={{color: '#64748B'}}>Appt #{bill.appointment}</td>
-                                                <td style={{fontWeight: '600', color: '#0f172a'}}>₹{bill.amount}</td>
-                                                <td>
-                                                    <span className={`badge ${bill.status.toLowerCase()}`}>
-                                                        {bill.status.replace(/_/g, " ")}
-                                                    </span>
-                                                </td>
-                                                <td>
-                                                    {(bill.status === "PENDING" || bill.status === "OVERDUE") ? (
-                                                        <div style={{ display: "flex", gap: "8px" }}>
-                                                            <button 
-                                                                className="btn-action-primary" 
-                                                                onClick={() => navigate(`/patient/pay-bill/${bill.id}`)}
-                                                            >
-                                                                Pay Online
-                                                            </button>
-                                                            <button 
-                                                                className="btn-action-secondary"
-                                                                onClick={async () => {
-                                                                    try {
-                                                                        const res = await patientPayBillInsurance(bill.id);
-                                                                        if(res.status === 200){
-                                                                            alert("Paid successfully using Insurance!");
-                                                                            fetchBills();
-                                                                        }
-                                                                    } catch (err) {
-                                                                        alert(err.response?.data?.message || "Failed to pay with insurance.");
-                                                                    }
-                                                                }}
-                                                            >
-                                                                Use Insurance
-                                                            </button>
-                                                        </div>
-                                                    ) : (
-                                                        <span style={{ color: "#64748B", fontWeight: '500', fontSize: '14px' }}>Settled</span>
-                                                    )}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            )
-                        )}
-                    </div>
-                </div>
-            </div>
+  return (
+    <AppShell
+      navItems={patientNavItems}
+      brand="CareNexus"
+      breadcrumb={[
+        { label: "Patient Portal", path: "/home/patient" },
+        { label: "Bills & Payments" },
+      ]}
+    >
+      <div className="space-y-5">
+        {/* Title + filter */}
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <div>
+            <h1 className="text-xl font-bold text-slate-900">Bills & Payments</h1>
+            <p className="text-sm text-slate-500 mt-0.5">Your complete billing history</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <label htmlFor="bill-filter" className="text-sm font-medium text-slate-600">Filter:</label>
+            <select
+              id="bill-filter"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+            >
+              {FILTER_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          </div>
         </div>
-    )
-}
+
+        {loading && <TableSkeleton rows={5} cols={5} />}
+
+        {!loading && error && <ErrorState message={error} onRetry={fetchBills} />}
+
+        {!loading && !error && bills.length === 0 && (
+          <EmptyState
+            type="bills"
+            title="No bills found"
+            message={filter === "ALL"
+              ? "You don't have any bills yet."
+              : `No bills with status "${filter.replace(/_/g, " ")}".`}
+          />
+        )}
+
+        {!loading && !error && bills.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25 }}
+          >
+            <DataTable columns={columns} data={bills} />
+          </motion.div>
+        )}
+      </div>
+
+      {/* Insurance payment confirmation */}
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="Pay with Insurance?"
+        description={`This will attempt to pay Bill #${pendingBill?.id} (₹${pendingBill?.amount}) using your active insurance coverage.`}
+        confirmText="Pay with Insurance"
+        variant="warning"
+        cancelText="Cancel"
+        onConfirm={handleInsurancePay}
+        loading={!!payingId}
+      />
+    </AppShell>
+  );
+};
 
 export default PatientBills;

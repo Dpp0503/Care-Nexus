@@ -34,9 +34,15 @@ public class SalaryService {
         if (salary == null) {
             salary = new Salary();
             salary.setDoctor(doctor);
+        } else {
+            // If updating an existing salary, ensure the pending amount is paid first
+            if (salary.getStatus() != SalaryStatus.PAID) {
+                throw new RuntimeException("Cannot update salary. Please pay the pending amount first.");
+            }
         }
         
         salary.setSalary(request.getSalary());
+        salary.setBaseSalary(request.getSalary());
         salary.setStartDate(parseDate(request.getStartDate()));
         salary.setEndDate(parseDate(request.getEndDate()));
         salary.setStatus(SalaryStatus.PENDING);
@@ -57,6 +63,8 @@ public class SalaryService {
             throw new RuntimeException("No salary found for this doctor");
         }
         
+        checkAndUpdateBillingCycle(salary);
+        
         if (salary.getStatus() == SalaryStatus.PAID) {
             throw new RuntimeException("Salary is already paid");
         }
@@ -72,11 +80,50 @@ public class SalaryService {
         if (doctor.getSalary() == null) {
             throw new RuntimeException("No salary found for this doctor");
         }
+        checkAndUpdateBillingCycle(doctor.getSalary());
         return mapToResponse(doctor.getSalary());
     }
 
     public List<SalaryResponse> getAllSalaries() {
-        return salaryRepo.findAll().stream().map(this::mapToResponse).collect(Collectors.toList());
+        List<Salary> salaries = salaryRepo.findAll();
+        for (Salary s : salaries) {
+            checkAndUpdateBillingCycle(s);
+        }
+        return salaries.stream().map(this::mapToResponse).collect(Collectors.toList());
+    }
+
+    private void checkAndUpdateBillingCycle(Salary salary) {
+        if (salary == null || salary.getEndDate() == null) return;
+        
+        LocalDate today = LocalDate.now();
+        boolean updated = false;
+        
+        while (today.isAfter(salary.getEndDate())) {
+            LocalDate newStartDate = salary.getEndDate().plusDays(1);
+            LocalDate newEndDate = newStartDate.plusMonths(1);
+            
+            Double base = salary.getBaseSalary() != null ? salary.getBaseSalary() : salary.getSalary();
+            if (salary.getBaseSalary() == null) {
+                salary.setBaseSalary(base);
+            }
+            
+            if (salary.getStatus() != SalaryStatus.PAID) {
+                salary.setSalary(salary.getSalary() + base);
+            } else {
+                salary.setSalary(base);
+            }
+            
+            salary.setStatus(SalaryStatus.PENDING);
+            salary.setTransactionId(null);
+            salary.setStartDate(newStartDate);
+            salary.setEndDate(newEndDate);
+            
+            updated = true;
+        }
+        
+        if (updated) {
+            salaryRepo.save(salary);
+        }
     }
 
     private SalaryResponse mapToResponse(Salary salary) {

@@ -57,6 +57,8 @@ public class Doctor {
 
     private Double consultationFee;
 
+    private String bio;
+
     @OneToOne(mappedBy = "headDoctor", cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     @ToString.Exclude
     @EqualsAndHashCode.Exclude

@@ -225,6 +225,7 @@ public class BillService {
         response.setTransactionId(bill.getTransactionId());
         response.setPaymentId(bill.getPaymentId());
         response.setStatus(bill.getStatus());
+        response.setPaymentDate(bill.getPaymentDate());
         if (bill.getPatient() != null) {
             response.setPatient(bill.getPatient().getId());
         }

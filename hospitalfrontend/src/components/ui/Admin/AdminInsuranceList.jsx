@@ -1,134 +1,184 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { getAllInsurances } from '../../../axios/Insurance/getAllInsurances';
-import { adminUpdateInsurance } from '../../../axios/Insurance/adminUpdateInsurance';
-import "./AdminCommandCenter.css";
-import AdminNavbar from "../Admin/AdminNavbar.jsx";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { CheckCircle, XCircle, Ban } from "lucide-react";
+import { motion } from "framer-motion";
 
+import { getAllInsurances } from "../../../axios/Insurance/getAllInsurances";
+import { adminUpdateInsurance } from "../../../axios/Insurance/adminUpdateInsurance";
+import { AppShell } from "../../shared/AppShell.jsx";
+import { adminNavItems } from "../../shared/navConfigs.js";
+import { StatusBadge } from "../../shared/StatusBadge.jsx";
+import { DataTable } from "../../shared/DataTable.jsx";
+import { EmptyState, ErrorState } from "../../shared/EmptyState.jsx";
+import { TableSkeleton } from "../../shared/Skeletons.jsx";
+import { ConfirmDialog } from "../../shared/ConfirmDialog.jsx";
 
 const AdminInsuranceList = () => {
-    const [insurances, setInsurances] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
-    const navigate = useNavigate();
+  const [insurances,  setInsurances]  = useState([]);
+  const [loading,     setLoading]     = useState(true);
+  const [error,       setError]       = useState("");
+  const [pending,     setPending]     = useState(null);   // { ins, newStatus }
+  const [confirming,  setConfirming]  = useState(false);
 
-    const fetchInsurances = async () => {
-        try {
-            setLoading(true);
-            const res = await getAllInsurances();
-            if (res.data) {
-                const sorted = res.data.sort((a, b) => {
-                    if (a.status === 'PENDING' && b.status !== 'PENDING') return -1;
-                    if (a.status !== 'PENDING' && b.status === 'PENDING') return 1;
-                    return 0;
-                });
-                setInsurances(sorted);
-            }
-        } catch (err) {
-            setError("Failed to fetch insurances");
-            console.error(err);
-        } finally {
-            setLoading(false);
-        }
-    };
+  const fetchInsurances = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await getAllInsurances();
+      if (res.data) {
+        // PENDING first
+        const sorted = [...res.data].sort((a, b) => {
+          if (a.status === "PENDING" && b.status !== "PENDING") return -1;
+          if (a.status !== "PENDING" && b.status === "PENDING") return 1;
+          return 0;
+        });
+        setInsurances(sorted);
+      }
+    } catch {
+      setError("Failed to load insurance records.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    useEffect(() => {
-        fetchInsurances();
-    }, []);
+  useEffect(() => { fetchInsurances(); }, []);
 
-    const handleUpdateStatus = async (insurance, newStatus) => {        
-        try {
-            const payload = {
-                patientId: insurance.patientId,
-                policyNumber: insurance.policyNumber,
-                provider: insurance.provider,
-                coverage: insurance.coverage,
-                startDate: insurance.startDate,
-                endDate: insurance.endDate,
-                status: newStatus
-            };
-            
-            await adminUpdateInsurance(insurance.id, payload);
-            fetchInsurances();
-        } catch (err) {
-            alert("Failed to update status");
-            console.error(err);
-        }
-    };
+  const openConfirm = (ins, newStatus) => {
+    setPending({ ins, newStatus });
+  };
 
-    return (
-        <div className="admin-dashboard-container">
-            <AdminNavbar active="Insurances" />
+  const handleConfirm = async () => {
+    if (!pending) return;
+    setConfirming(true);
+    const { ins, newStatus } = pending;
+    try {
+      const payload = {
+        patientId:    ins.patientId,
+        policyNumber: ins.policyNumber,
+        provider:     ins.provider,
+        coverage:     ins.coverage,
+        startDate:    ins.startDate,
+        endDate:      ins.endDate,
+        status:       newStatus,
+      };
+      await adminUpdateInsurance(ins.id, payload);
+      toast.success(`Insurance ${newStatus === "ACTIVE" ? "approved" : newStatus === "REJECTED" ? "rejected" : "revoked"}.`);
+      fetchInsurances();
+    } catch {
+      toast.error("Failed to update insurance status.");
+    } finally {
+      setConfirming(false);
+      setPending(null);
+    }
+  };
 
-            <div className="admin-main">
-                <div className="admin-header">
-                    <div>
-                        <span style={{color: '#64748B', fontSize: '14px'}}>Admin Portal / <b>Insurances</b></span>
-                    </div>
-                    <div>
-                        <button onClick={() => navigate("/logout")} style={{padding: '8px 16px', border: '1px solid #e2e8f0', borderRadius: '6px', background: 'white', cursor: 'pointer'}}>Logout</button>
-                    </div>
-                </div>
-
-                <div className="admin-table-section">
-                    <h2>Insurance Verification Requests</h2>
-                    {loading && <div>Loading Insurance Requests...</div>}
-                    {error && <p style={{ color: "red" }}>{error}</p>}
-                    
-                    {!loading && insurances.length === 0 ? (
-                        <div className="empty-state">No insurance records found.</div>
-                    ) : (
-                        !loading && (
-                            <table className="admin-data-table">
-                                <thead>
-                                    <tr>
-                                        <th>Patient</th>
-                                        <th>Provider</th>
-                                        <th>Policy No.</th>
-                                        <th>Coverage</th>
-                                        <th>Status</th>
-                                        <th>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {insurances.map(ins => (
-                                        <tr key={ins.id}>
-                                            <td>
-                                                <strong>{ins.patientName}</strong> <br />
-                                                <small style={{ color: "#64748B" }}>{ins.patientEmail}</small>
-                                            </td>
-                                            <td>{ins.provider}</td>
-                                            <td>{ins.policyNumber}</td>
-                                            <td>₹{ins.coverage}</td>
-                                            <td>
-                                                <span className={`badge ${ins.status === 'ACTIVE' ? 'active' : ins.status === 'REJECTED' ? 'rejected' : 'pending'}`}>
-                                                    {ins.status}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                {ins.status === 'PENDING' && (
-                                                    <>
-                                                        <button className="btn-approve" onClick={() => handleUpdateStatus(ins, 'ACTIVE')}>Approve</button>
-                                                        <button className="btn-reject" onClick={() => handleUpdateStatus(ins, 'REJECTED')}>Reject</button>
-                                                    </>
-                                                )}
-                                                {ins.status === 'ACTIVE' && (
-                                                    <button className="btn-reject" onClick={() => handleUpdateStatus(ins, 'INACTIVE')}>Revoke</button>
-                                                )}
-                                                {ins.status !== 'PENDING' && ins.status !== 'ACTIVE' && (
-                                                    <span style={{color: '#64748B'}}>-</span>
-                                                )}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        )
-                    )}
-                </div>
-            </div>
+  const columns = [
+    {
+      key: "patientName",
+      header: "Patient",
+      render: (val, row) => (
+        <div>
+          <p className="font-semibold text-slate-900 text-sm">{val || `ID ${row.patientId}`}</p>
+          {row.patientEmail && <p className="text-xs text-slate-500 mt-0.5">{row.patientEmail}</p>}
         </div>
-    );
+      ),
+    },
+    { key: "provider",     header: "Provider",   sortable: true },
+    { key: "policyNumber", header: "Policy #",   render: (v) => <span className="font-mono text-sm">{v}</span> },
+    { key: "coverage",     header: "Coverage",   sortable: true, render: (v) => `₹${v}` },
+    {
+      key: "status",
+      header: "Status",
+      sortable: true,
+      render: (val) => <StatusBadge status={val} type="insurance" />,
+    },
+    {
+      key: "id",
+      header: "Actions",
+      render: (_val, row) => (
+        <div className="flex items-center gap-1.5">
+          {row.status === "PENDING" && (
+            <>
+              <button
+                onClick={() => openConfirm(row, "ACTIVE")}
+                className="flex items-center gap-1 rounded-md bg-green-50 border border-green-200 px-2.5 py-1.5 text-xs font-medium text-green-700 hover:bg-green-100 transition-colors"
+              >
+                <CheckCircle className="h-3.5 w-3.5" />
+                Approve
+              </button>
+              <button
+                onClick={() => openConfirm(row, "REJECTED")}
+                className="flex items-center gap-1 rounded-md bg-red-50 border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-100 transition-colors"
+              >
+                <XCircle className="h-3.5 w-3.5" />
+                Reject
+              </button>
+            </>
+          )}
+          {row.status === "ACTIVE" && (
+            <button
+              onClick={() => openConfirm(row, "INACTIVE")}
+              className="flex items-center gap-1 rounded-md bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors"
+            >
+              <Ban className="h-3.5 w-3.5" />
+              Revoke
+            </button>
+          )}
+          {row.status !== "PENDING" && row.status !== "ACTIVE" && (
+            <span className="text-xs text-slate-400">—</span>
+          )}
+        </div>
+      ),
+    },
+  ];
+
+  const confirmLabel = pending?.newStatus === "ACTIVE"
+    ? "Approve"
+    : pending?.newStatus === "REJECTED"
+    ? "Reject"
+    : "Revoke";
+
+  const confirmVariant = pending?.newStatus === "ACTIVE" ? "info" : "danger";
+
+  return (
+    <AppShell
+      navItems={adminNavItems}
+      brand="CareNexus"
+      breadcrumb={[
+        { label: "Admin",    path: "/home/admin" },
+        { label: "Insurances" },
+      ]}
+    >
+      <div className="space-y-5">
+        <div>
+          <h1 className="text-xl font-bold text-slate-900">Insurance Verification</h1>
+          <p className="text-sm text-slate-500 mt-0.5">Review and verify patient insurance claims</p>
+        </div>
+
+        {loading && <TableSkeleton rows={5} cols={6} />}
+        {!loading && error && <ErrorState message={error} onRetry={fetchInsurances} />}
+        {!loading && !error && insurances.length === 0 && (
+          <EmptyState type="insurance" title="No insurance records" message="No insurance claims have been submitted yet." />
+        )}
+        {!loading && !error && insurances.length > 0 && (
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
+            <DataTable columns={columns} data={insurances} />
+          </motion.div>
+        )}
+      </div>
+
+      <ConfirmDialog
+        open={!!pending}
+        onOpenChange={(v) => { if (!v) setPending(null); }}
+        title={`${confirmLabel} insurance claim?`}
+        description={`This will set the insurance status to "${pending?.newStatus}".`}
+        confirmText={confirmLabel}
+        variant={confirmVariant}
+        onConfirm={handleConfirm}
+        loading={confirming}
+      />
+    </AppShell>
+  );
 };
 
 export default AdminInsuranceList;

@@ -1,6 +1,7 @@
 package com.hospital.management.hospitalbackend.service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -172,6 +173,15 @@ public class DepartmentService {
         }).collect(Collectors.toList());
     }
 
+    public List<DepartmentResponse> searchDepartments(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return new ArrayList<>();
+        }
+        return departmentRepo.searchDepartments(keyword).stream()
+            .map(this::mapToResponse)
+            .collect(Collectors.toList());
+    }
+
     private DepartmentResponse mapToResponse(Department dept) {
         return mapToResponse(dept, true);
     }
@@ -202,6 +212,7 @@ public class DepartmentService {
         response.setSpecialization(doctor.getSpecialization());
         response.setQualification(doctor.getQualification());
         response.setConsultationFee(doctor.getConsultationFee());
+        response.setBio(doctor.getBio());
         return response;
     }
 }

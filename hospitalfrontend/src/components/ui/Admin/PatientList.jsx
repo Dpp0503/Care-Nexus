@@ -1,111 +1,149 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { UserCheck, UserX } from "lucide-react";
+import { motion } from "framer-motion";
+
 import { getAllPatients } from "../../../axios/Admin/getAllPatients.js";
 import toggleProfileActive from "../../../axios/Admin/toggleProfileActive.js";
-import "./AdminCommandCenter.css";
-import AdminNavbar from "../Admin/AdminNavbar.jsx";
-
+import { AppShell } from "../../shared/AppShell.jsx";
+import { adminNavItems } from "../../shared/navConfigs.js";
+import { DataTable } from "../../shared/DataTable.jsx";
+import { EmptyState, ErrorState } from "../../shared/EmptyState.jsx";
+import { TableSkeleton } from "../../shared/Skeletons.jsx";
 
 export const PatientList = () => {
-    const [patients, setPatients] = useState([]);
-    const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const navigate = useNavigate();
+  const [patients,  setPatients]  = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error,     setError]     = useState("");
+  const [toggling,  setToggling]  = useState(null);
 
-    const fetchPatients = async () => {
-        try {
-            const response = await getAllPatients();
-            if(response.data.length === 0) {
-                setError("No patients found");
-            } else {
-                setPatients(response.data);
-            }
-        } catch (err) {
-            setError(err.message || "Failed to fetch patients");
-        } finally {
-            setIsLoading(false);
-        }
+  const fetchPatients = async () => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const res = await getAllPatients();
+      setPatients(res.data || []);
+    } catch (err) {
+      setError(err.message || "Failed to fetch patients.");
+    } finally {
+      setIsLoading(false);
     }
+  };
 
-    useEffect(() => {
+  useEffect(() => { fetchPatients(); }, []);
+
+  const handleToggle = async (id, isActive) => {
+    setToggling(id);
+    try {
+      const res = await toggleProfileActive({ id, isActive });
+      if (res.status === 200) {
+        toast.success(`Patient ${isActive ? "deactivated" : "activated"}.`);
         fetchPatients();
-    }, []);
-
-    const handleActive = async (id, isActive) => {
-        try {
-            const response = await toggleProfileActive({id, isActive});
-            if (response.status === 200) {
-                await fetchPatients();
-            }
-            else{
-                setError(response.data || "Failed to toggle active");
-            }
-        } catch (err) {
-            setError(err.message || "Failed to toggle active");
-        }
+      } else {
+        toast.error("Failed to toggle patient status.");
+      }
+    } catch {
+      toast.error("Failed to toggle patient status.");
+    } finally {
+      setToggling(null);
     }
+  };
 
-    return (
-        <div className="admin-dashboard-container">
-            <AdminNavbar active="Patients" />
+  const columns = [
+    {
+      key: "id",
+      header: "ID",
+      sortable: true,
+      render: (val) => <span className="font-semibold text-slate-900">#{val}</span>,
+    },
+    {
+      key: "firstName",
+      header: "Name",
+      sortable: true,
+      render: (val, row) => (
+        <span className="font-medium text-slate-800">
+          {val} {row.lastName}
+        </span>
+      ),
+    },
+    { key: "phoneNumber", header: "Phone" },
+    {
+      key: "gender",
+      header: "Gender",
+      render: (val) => val
+        ? val.charAt(0).toUpperCase() + val.slice(1).toLowerCase()
+        : "—",
+    },
+    { key: "dateOfBirth",  header: "Date of Birth" },
+    {
+      key: "bloodGroup",
+      header: "Blood Group",
+      render: (val) => val ? val.replace("_", " ") : "—",
+    },
+    {
+      key: "isActive",
+      header: "Status",
+      render: (val) => (
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+          val
+            ? "bg-green-50 text-green-700"
+            : "bg-slate-100 text-slate-500"
+        }`}>
+          <span className={`h-1.5 w-1.5 rounded-full ${val ? "bg-green-500" : "bg-slate-400"}`} />
+          {val ? "Active" : "Inactive"}
+        </span>
+      ),
+    },
+    {
+      key: "id",
+      header: "Action",
+      render: (_val, row) => (
+        <button
+          onClick={() => handleToggle(row.id, row.isActive)}
+          disabled={toggling === row.id}
+          className={`flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
+            row.isActive
+              ? "bg-red-50 border border-red-200 text-red-600 hover:bg-red-100"
+              : "bg-green-50 border border-green-200 text-green-700 hover:bg-green-100"
+          }`}
+        >
+          {row.isActive ? <UserX className="h-3.5 w-3.5" /> : <UserCheck className="h-3.5 w-3.5" />}
+          {toggling === row.id ? "…" : row.isActive ? "Deactivate" : "Activate"}
+        </button>
+      ),
+    },
+  ];
 
-            <div className="admin-main">
-                <div className="admin-header">
-                    <div>
-                        <span style={{color: '#64748B', fontSize: '14px'}}>Admin Portal / <b>Patients</b></span>
-                    </div>
-                    <div>
-                        <button onClick={() => navigate("/logout")} style={{padding: '8px 16px', border: '1px solid #e2e8f0', borderRadius: '6px', background: 'white', cursor: 'pointer'}}>Logout</button>
-                    </div>
-                </div>
-
-                <div className="admin-table-section" style={{overflowX: 'auto'}}>
-                    <h2>Patients List</h2>
-                    {isLoading && <div>Loading patients...</div>}
-                    {!isLoading && error && <div style={{color: "red"}}>{error}</div>}
-                    {!isLoading && !error && patients.length > 0 && (
-                        <table className="admin-data-table" style={{whiteSpace: 'nowrap'}}>
-                            <thead>
-                                <tr>
-                                    <th>Id</th>
-                                    <th>Name</th>
-                                    <th>Phone</th>
-                                    <th>Gender</th>
-                                    <th>DOB</th>
-                                    <th>Blood Group</th>
-                                    <th>Status</th>
-                                    <th>Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {patients.map((patient) => (
-                                    <tr key={patient.id}>
-                                        <td>{patient.id}</td>
-                                        <td>{patient.firstName} {patient.lastName}</td>
-                                        <td>{patient.phoneNumber}</td>
-                                        <td>{patient.gender}</td>
-                                        <td>{patient.dateOfBirth}</td>
-                                        <td>{patient.bloodGroup}</td>
-                                        <td>
-                                            <span className={`badge ${patient.isActive ? 'active' : 'cancelled'}`}>
-                                                {patient.isActive ? 'Active' : 'Inactive'}
-                                            </span>
-                                        </td>
-                                        <td>
-                                            {patient.isActive ? 
-                                                <button className="btn-reject" onClick={() => handleActive(patient.id, patient.isActive)}>Deactivate</button> : 
-                                                <button className="btn-approve" onClick={() => handleActive(patient.id, patient.isActive)}>Activate</button>
-                                            }
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    )}
-                </div>
-            </div>
+  return (
+    <AppShell
+      navItems={adminNavItems}
+      brand="CareNexus"
+      breadcrumb={[
+        { label: "Admin",    path: "/home/admin" },
+        { label: "Patients"                      },
+      ]}
+    >
+      <div className="space-y-5">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-bold text-slate-900">Patients</h1>
+            <p className="text-sm text-slate-500 mt-0.5">{patients.length} registered patients</p>
+          </div>
         </div>
-    )
-}
+
+        {isLoading && <TableSkeleton rows={7} cols={8} />}
+        {!isLoading && error && <ErrorState message={error} onRetry={fetchPatients} />}
+        {!isLoading && !error && patients.length === 0 && (
+          <EmptyState type="generic" title="No patients" message="No patients registered yet." />
+        )}
+        {!isLoading && !error && patients.length > 0 && (
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
+            <DataTable columns={columns} data={patients} />
+          </motion.div>
+        )}
+      </div>
+    </AppShell>
+  );
+};
 
 export default PatientList;

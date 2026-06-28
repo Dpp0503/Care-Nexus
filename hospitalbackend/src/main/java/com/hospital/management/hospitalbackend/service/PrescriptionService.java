@@ -26,6 +26,10 @@ public class PrescriptionService {
         Appointment appointment = appointmentRepo.findById(request.getAppointmentId())
                 .orElseThrow(() -> new RuntimeException("Appointment not found"));
         
+        if (appointment.getStatus() != AppointmentStatus.Completed && appointment.getStatus() != AppointmentStatus.Pending_Payment) {
+            throw new RuntimeException("Cannot create a prescription for an appointment that is not Completed or Pending Payment.");
+        }
+
         Prescription prescription = new Prescription();
         prescription.setDiagnosis(request.getDiagnosis());
         prescription.setInstructions(request.getInstructions());

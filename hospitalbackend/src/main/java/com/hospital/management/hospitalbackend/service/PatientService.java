@@ -149,4 +149,30 @@ public class PatientService {
         return d;
     }
 
+    public List<PatientResponse> searchPatients(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<Patient> patients = patientRepo.searchPatients(keyword);
+        List<PatientResponse> responseList = new ArrayList<>();
+        for (Patient patient : patients) {
+            PatientResponse response = new PatientResponse();
+            response.setId(patient.getId());
+            response.setFirstName(patient.getFirstName());
+            response.setLastName(patient.getLastName());
+            response.setPhoneNumber(patient.getPhoneNumber());
+            response.setAddress(patient.getAddress());
+            response.setGender(patient.getGender());
+            response.setDateOfBirth(patient.getDateOfBirth());
+            response.setBloodGroup(patient.getBloodGroup());
+            response.setAllergies(patient.getAllergies());
+            response.setMedicalHistory(patient.getMedicalHistory());
+            response.setMedications(patient.getMedications());
+            response.setSurgeries(patient.getSurgeries());
+            response.setFamilyHistory(patient.getFamilyHistory());
+            responseList.add(response);
+        }
+        return responseList;
+    }
+
 }

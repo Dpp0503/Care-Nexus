@@ -1,4 +1,4 @@
-import React from 'react';
+
 
 const PatientModal = ({ patient, onClose }) => {
     if (!patient) return null;

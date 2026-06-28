@@ -1,129 +1,158 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { toast } from "sonner";
+import { Shield, Loader2, ArrowLeft, CreditCard } from "lucide-react";
+import { motion } from "framer-motion";
+
 import razorPay from "../../../services/razorPay";
 import patientPayBill from "../../../axios/Bills/patientPayBill";
-import { useNavigate, useParams } from "react-router-dom";
-import { razorPayId } from "../../../../config.js";
 import patientVerifyPayment from "../../../axios/Bills/patientVerifyPayment.js";
-import "../Profile/PatientDashboard.css";
-import PatientNavbar from "../Profile/PatientNavbar.jsx";
+import { razorPayId } from "../../../../config.js";
 
+import { AppShell } from "../../shared/AppShell.jsx";
+import { patientNavItems } from "../../shared/navConfigs.js";
 
 export const PayBill = () => {
-    const {billId} = useParams();
-    const navigate = useNavigate();
-    const [loading, setLoading] = useState(false);
+  const { billId }  = useParams();
+  const navigate    = useNavigate();
+  const [loading,   setLoading] = useState(false);
 
-    const handlePayment = async () => {
-        const loadScript = await razorPay();
-        if (!loadScript) {
-            alert("Razorpay SDK failed to load. Are you online?");
-            return;
-        }
-        try
-        {
-          setLoading(true)
-          const res = await patientPayBill(billId); 
-          if(res.status === 200)
-          {
-            const options = {
-                key : razorPayId,
-                amount : res.data.amount * 100, // Razorpay UI expects paise
-                currency : "INR",
-                name : "CareNexus Hospital",
-                description : "Payment for hospital bill",
-                order_id: res.data.transactionId,
-                image : "",
-                theme: {
-                    color: "#0F766E"
-                },
-                handler : async function(response){
-                    try {
-                        const verificationPayload = {
-                            ...response,
-                            billId: billId
-                        };
-                        const res1 = await patientVerifyPayment(verificationPayload);
-                        if(res1.status === 200)
-                        {
-                            alert("Payment Successful");
-                            navigate("/patient/my-bills");
-                        }else
-                        {
-                            alert("Payment Verification Failed");
-                        }
-                    } catch (error) {
-                        alert("Payment Verification Failed")
-                    }
-                }
-            };
-            const paymentObject = new window.Razorpay(options);
-            paymentObject.open();
-          }    
-        }catch(e)
-        {
-            console.log("Payment failed", e);
-        }
-        finally{
-            setLoading(false);
-        }
+  const handlePayment = async () => {
+    const sdkLoaded = await razorPay();
+    if (!sdkLoaded) {
+      toast.error("Razorpay could not be loaded. Check your internet connection.");
+      return;
     }
 
-    return (
-        <div className="dashboard-container">
-            <PatientNavbar active="Bills & Payments" />
+    setLoading(true);
+    try {
+      const res = await patientPayBill(billId);
+      if (res.status !== 200) {
+        toast.error("Failed to initialize payment.");
+        return;
+      }
 
-            {/* Main Content */}
-            <div className="main-content">
-                <div className="header">
-                    <div>
-                        <span style={{color: '#64748B', fontSize: '14px'}}>Patient Portal / Bills & Payments / <b>Pay Online</b></span>
-                    </div>
-                    <div>
-                        <button onClick={() => navigate("/logout")} style={{padding: '8px 16px', border: '1px solid #e2e8f0', borderRadius: '6px', background: 'white', cursor: 'pointer'}}>Logout</button>
-                    </div>
-                </div>
+      const options = {
+        key:         razorPayId,
+        amount:      res.data.amount * 100,       // paise
+        currency:    "INR",
+        name:        "CareNexus Hospital",
+        description: `Payment for Bill #${billId}`,
+        order_id:    res.data.transactionId,
+        theme:       { color: "#0F766E" },
+        handler: async (response) => {
+          try {
+            const verifyRes = await patientVerifyPayment({ ...response, billId });
+            if (verifyRes.status === 200) {
+              toast.success("Payment successful!");
+              navigate("/patient/my-bills");
+            } else {
+              toast.error("Payment verification failed. Contact support.");
+            }
+          } catch {
+            toast.error("Payment verification failed. Contact support.");
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            toast.info("Payment cancelled.");
+          },
+        },
+      };
 
-                <div className="workspace-content" style={{display: 'flex', justifyContent: 'center', paddingTop: '40px'}}>
-                    <div className="form-section" style={{width: '100%', maxWidth: '500px', textAlign: 'center'}}>
-                        <div style={{width: '64px', height: '64px', backgroundColor: '#F0FDFA', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px'}}>
-                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M17 9V7C17 5.89543 16.1046 5 15 5H5C3.89543 5 3 5.89543 3 7V17C3 18.1046 3.89543 19 5 19H15C16.1046 19 17 18.1046 17 17V15" stroke="#0F766E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                                <path d="M17 15H20C21.1046 15 22 14.1046 22 13V11C22 9.89543 21.1046 9 20 9H17" stroke="#0F766E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                                <circle cx="16" cy="12" r="1" fill="#0F766E"/>
-                            </svg>
-                        </div>
-                        <h2 style={{fontSize: '24px', color: '#0f172a', marginBottom: '8px', borderBottom: 'none'}}>Secure Online Payment</h2>
-                        <p style={{color: '#64748B', marginBottom: '32px'}}>You are about to securely pay Bill #{billId} via Razorpay.</p>
-                        
-                        <div style={{display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '16px'}}>
-                            <button 
-                                onClick={handlePayment} 
-                                disabled={loading}
-                                className="btn-submit"
-                                style={{width: '100%', fontSize: '18px', padding: '16px', marginTop: 0}}
-                            >
-                                {loading ? "Initializing Secure Gateway..." : "Proceed to Pay"}
-                            </button>
-                            <button 
-                                onClick={() => navigate("/patient/my-bills")} 
-                                className="btn-action-secondary"
-                                style={{width: '100%', padding: '16px', border: '1px solid #cbd5e1', color: '#64748B'}}
-                            >
-                                Cancel & Return
-                            </button>
-                        </div>
-                        <div style={{marginTop: '24px', fontSize: '12px', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px'}}>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M12 22C12 22 20 18 20 12V5L12 2L4 5V12C4 18 12 22 12 22Z" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                                <path d="M9 12L11 14L15 10" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                            </svg>
-                            Payments are securely processed by Razorpay.
-                        </div>
-                    </div>
-                </div>
+      const rz = new window.Razorpay(options);
+      rz.open();
+    } catch (e) {
+      toast.error("Payment initialization failed. Please try again.");
+      console.error("Payment failed", e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <AppShell
+      navItems={patientNavItems}
+      brand="CareNexus"
+      breadcrumb={[
+        { label: "Patient Portal",    path: "/home/patient"       },
+        { label: "Bills & Payments",  path: "/patient/my-bills"   },
+        { label: "Pay Online"                                       },
+      ]}
+    >
+      <div className="flex justify-center pt-4">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+          className="w-full max-w-md"
+        >
+          {/* Back link */}
+          <button
+            onClick={() => navigate("/patient/my-bills")}
+            className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 transition-colors mb-6"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to bills
+          </button>
+
+          <div className="rounded-2xl border border-slate-100 bg-white shadow-sm overflow-hidden">
+            {/* Header */}
+            <div className="bg-primary px-6 py-5 text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 mx-auto mb-3">
+                <CreditCard className="h-7 w-7 text-white" strokeWidth={1.75} />
+              </div>
+              <h1 className="text-lg font-bold text-white">Secure Online Payment</h1>
+              <p className="text-sm text-white/70 mt-1">Bill #{billId}</p>
             </div>
-        </div>
-    )
-}
+
+            {/* Body */}
+            <div className="px-6 py-6 space-y-5">
+              <div className="rounded-xl bg-slate-50 border border-slate-100 px-5 py-4">
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  You are about to securely pay <strong className="text-slate-900">Bill #{billId}</strong> through Razorpay's secure payment gateway. Your payment information is never stored on our servers.
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                <button
+                  onClick={handlePayment}
+                  disabled={loading}
+                  className="w-full flex items-center justify-center gap-2.5 rounded-xl bg-primary px-5 py-3.5 text-sm font-bold text-white hover:bg-primary/90 disabled:opacity-60 transition-all focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                      Initializing Gateway…
+                    </>
+                  ) : (
+                    <>
+                      <CreditCard className="h-5 w-5" />
+                      Proceed to Pay
+                    </>
+                  )}
+                </button>
+
+                <button
+                  onClick={() => navigate("/patient/my-bills")}
+                  disabled={loading}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50 transition-colors"
+                >
+                  Cancel & Return
+                </button>
+              </div>
+
+              {/* Trust badge */}
+              <div className="flex items-center justify-center gap-2 text-xs text-slate-400">
+                <Shield className="h-3.5 w-3.5" />
+                Payments securely processed by Razorpay
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    </AppShell>
+  );
+};
 
 export default PayBill;

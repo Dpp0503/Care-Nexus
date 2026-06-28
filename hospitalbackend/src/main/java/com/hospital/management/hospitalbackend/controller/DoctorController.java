@@ -178,4 +178,16 @@ public class DoctorController {
         Users user = (Users) authentication.getPrincipal();
         return ResponseEntity.ok(salaryService.getSalaryByDoctorId(user.getId()));
     }
+
+
+    @GetMapping("/search-departments")
+    public ResponseEntity<?> searchDepartments(@org.springframework.web.bind.annotation.RequestParam("q") String keyword){
+        return ResponseEntity.ok(departmentService.searchDepartments(keyword));
+    }
+
+    @GetMapping("/search-appointments")
+    public ResponseEntity<?> searchAppointments(Authentication authentication, @org.springframework.web.bind.annotation.RequestParam("q") String keyword){
+        Users user = (Users) authentication.getPrincipal();
+        return ResponseEntity.ok(appointmentService.searchAppointmentsByDoctor(user.getId(), keyword));
+    }
 }

@@ -28,6 +28,7 @@ import com.hospital.management.hospitalbackend.model.Enum.Status.BillStatus;
 import com.hospital.management.hospitalbackend.service.AppointmentService;
 import com.hospital.management.hospitalbackend.service.BillService;
 import com.hospital.management.hospitalbackend.service.DepartmentService;
+import com.hospital.management.hospitalbackend.service.DoctorService;
 import com.hospital.management.hospitalbackend.service.InsuranceService;
 import com.hospital.management.hospitalbackend.service.PatientService;
 import com.hospital.management.hospitalbackend.service.PrescriptionService;
@@ -40,6 +41,7 @@ import lombok.Data;
 public class PatientController {
     
     private final PatientService patientService;
+    private final DoctorService doctorService;
     private final AppointmentService appointmentService;
     private final DepartmentService departmentService;
     private final PrescriptionService prescriptionService;
@@ -274,6 +276,14 @@ public class PatientController {
         return ResponseEntity.ok(billService.verifyPayment(billId, orderId, paymentId, signature));
     }
 
-    
+    @GetMapping("/search-doctors")
+    public ResponseEntity<?> searchDoctors(@org.springframework.web.bind.annotation.RequestParam("q") String keyword){
+        return ResponseEntity.ok(doctorService.searchDoctors(keyword));
+    }
+
+    @GetMapping("/search-departments")
+    public ResponseEntity<?> searchDepartments(@org.springframework.web.bind.annotation.RequestParam("q") String keyword){
+        return ResponseEntity.ok(departmentService.searchDepartments(keyword));
+    }
 
 }

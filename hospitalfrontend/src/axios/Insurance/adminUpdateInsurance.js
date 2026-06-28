@@ -11,4 +11,4 @@ export const adminUpdateInsurance = async (id, insuranceData) => {
 };
 
 
-export default adminUpdateInsurance
+export default adminUpdateInsurance;

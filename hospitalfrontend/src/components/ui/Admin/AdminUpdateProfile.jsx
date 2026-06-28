@@ -1,131 +1,186 @@
 import { useState } from "react";
-import { useSelector, useDispatch } from "react-redux";
+import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import api from "../../../services/api";
-import "./AdminCommandCenter.css";
-import AdminNavbar from "../Admin/AdminNavbar.jsx";
+import { toast } from "sonner";
+import { Loader2, ArrowLeft } from "lucide-react";
+import { motion } from "framer-motion";
 
+import api from "../../../services/api";
+import { AppShell } from "../../shared/AppShell.jsx";
+import { adminNavItems } from "../../shared/navConfigs.js";
+
+function inputCls(extra = "") {
+  return `w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400
+    focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all ${extra}`;
+}
 
 export const AdminUpdateProfile = () => {
-    const admin = useSelector((state) => state.admin);
-    const navigate = useNavigate();
-    
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState("");
-    const [success, setSuccess] = useState("");
-    
-    const [username, setUsername] = useState(admin.username || "");
-    const [passwordData, setPasswordData] = useState({
-        oldPassword: "",
-        newPassword: "",
-        confirmPassword: ""
-    });
+  const admin = useSelector((s) => s.admin);
+  const navigate = useNavigate();
 
-    const handleUpdateUsername = async (e) => {
-        e.preventDefault();
-        try {
-            setLoading(true);
-            setError("");
-            setSuccess("");
-            const res = await api.post('/user/update-profile', {
-                username: username,
-                isActive: true
-            });
-            setSuccess("Username updated successfully. Please login again.");
-            setTimeout(() => {
-                navigate("/logout");
-            }, 2000);
-        } catch (err) {
-            setError(err.response?.data || err.message || "Failed to update profile");
-        } finally {
-            setLoading(false);
-        }
-    };
+  const [loadingUser, setLoadingUser] = useState(false);
+  const [loadingPass, setLoadingPass] = useState(false);
 
-    const handleUpdatePassword = async (e) => {
-        e.preventDefault();
-        if (passwordData.newPassword !== passwordData.confirmPassword) {
-            setError("New password and confirm password do not match");
-            return;
-        }
-        try {
-            setLoading(true);
-            setError("");
-            setSuccess("");
-            const res = await api.post('/user/update-password', {
-                oldPassword: passwordData.oldPassword,
-                newPassword: passwordData.newPassword
-            });
-            setSuccess("Password updated successfully.");
-            setPasswordData({ oldPassword: "", newPassword: "", confirmPassword: "" });
-        } catch (err) {
-            setError(err.response?.data || err.message || "Failed to update password");
-        } finally {
-            setLoading(false);
-        }
-    };
+  const [username, setUsername] = useState(admin.username || "");
+  const [passwordData, setPasswordData] = useState({
+    oldPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
 
-    return (
-        <div className="admin-dashboard-container">
-            <AdminNavbar active="My Profile" />
+  const handleUpdateUsername = async (e) => {
+    e.preventDefault();
+    if (!username.trim()) return;
+    setLoadingUser(true);
+    try {
+      const res = await api.post("/user/update-profile", {
+        username: username.trim(),
+        isActive: true,
+      });
+      if (res.status === 200) {
+        toast.success("Username updated. Please log in again.");
+        setTimeout(() => navigate("/logout"), 1500);
+      }
+    } catch (err) {
+      toast.error(err.response?.data || err.message || "Failed to update profile.");
+    } finally {
+      setLoadingUser(false);
+    }
+  };
 
-            {/* Main Content */}
-            <div className="admin-main" style={{overflowY: 'auto'}}>
-                <div className="admin-header">
-                    <div>
-                        <span style={{color: '#64748B', fontSize: '14px'}}>Admin Portal / <b>My Profile</b></span>
-                    </div>
-                    <div>
-                        <span style={{marginRight: '20px', fontWeight: 'bold'}}>{admin.username}</span>
-                        <button onClick={() => navigate("/logout")} style={{padding: '8px 16px', border: '1px solid #e2e8f0', borderRadius: '6px', background: 'white', cursor: 'pointer'}}>Logout</button>
-                    </div>
-                </div>
+  const handleUpdatePassword = async (e) => {
+    e.preventDefault();
+    if (passwordData.newPassword !== passwordData.confirmPassword) {
+      toast.error("New password and confirm password do not match.");
+      return;
+    }
+    setLoadingPass(true);
+    try {
+      const res = await api.post("/user/update-password", {
+        oldPassword: passwordData.oldPassword,
+        newPassword: passwordData.newPassword,
+      });
+      if (res.status === 200) {
+        toast.success("Password updated successfully.");
+        setPasswordData({ oldPassword: "", newPassword: "", confirmPassword: "" });
+      }
+    } catch (err) {
+      toast.error(err.response?.data || err.message || "Failed to update password.");
+    } finally {
+      setLoadingPass(false);
+    }
+  };
 
-                <div className="admin-tables-container" style={{padding: '40px', maxWidth: '800px', margin: '0'}}>
-                    <div style={{marginBottom: '32px'}}>
-                        <h1 style={{fontSize: '28px', margin: '0 0 8px 0', color: '#0f172a'}}>Admin Profile Settings</h1>
-                        <p style={{fontSize: '16px', color: '#64748B', margin: '0'}}>Manage your account credentials and security.</p>
-                    </div>
+  return (
+    <AppShell
+      navItems={adminNavItems}
+      brand="CareNexus"
+      breadcrumb={[
+        { label: "Admin",       path: "/home/admin" },
+        { label: "My Profile"                       },
+      ]}
+    >
+      <div className="max-w-3xl space-y-6">
+        <button
+          onClick={() => navigate("/home/admin")}
+          className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to dashboard
+        </button>
 
-                    {loading && <div className="loading-overlay" style={{height: '50px'}}>Processing...</div>}
-                    {error && <div style={{color: "red", padding: "12px", background: "#fee2e2", borderRadius: "6px", marginBottom: "20px"}}>{error}</div>}
-                    {success && <div style={{color: "#166534", padding: "12px", background: "#dcfce7", borderRadius: "6px", marginBottom: "20px"}}>{success}</div>}
-                    
-                    <div className="admin-table-section" style={{marginBottom: '24px'}}>
-                        <h2 style={{fontSize: '20px', borderBottom: '1px solid #e2e8f0', paddingBottom: '12px', marginBottom: '20px'}}>Account Details</h2>
-                        <form onSubmit={handleUpdateUsername} style={{display: 'flex', flexDirection: 'column', gap: '16px'}}>
-                            <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
-                                <label style={{fontSize: '14px', fontWeight: '600', color: '#334155'}}>Username</label>
-                                <input type="text" value={username} onChange={(e) => setUsername(e.target.value)} style={{padding: '12px 16px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '15px'}} required />
-                            </div>
-                            <button type="submit" className="btn-approve" style={{alignSelf: 'flex-start', padding: '10px 20px'}}>Update Username</button>
-                        </form>
-                    </div>
-
-                    <div className="admin-table-section">
-                        <h2 style={{fontSize: '20px', borderBottom: '1px solid #e2e8f0', paddingBottom: '12px', marginBottom: '20px'}}>Security</h2>
-                        <form onSubmit={handleUpdatePassword} style={{display: 'flex', flexDirection: 'column', gap: '16px'}}>
-                            <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
-                                <label style={{fontSize: '14px', fontWeight: '600', color: '#334155'}}>Current Password</label>
-                                <input type="password" value={passwordData.oldPassword} onChange={(e) => setPasswordData({...passwordData, oldPassword: e.target.value})} style={{padding: '12px 16px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '15px'}} required />
-                            </div>
-                            <div style={{display: 'flex', gap: '16px'}}>
-                                <div style={{flex: 1, display: 'flex', flexDirection: 'column', gap: '8px'}}>
-                                    <label style={{fontSize: '14px', fontWeight: '600', color: '#334155'}}>New Password</label>
-                                    <input type="password" value={passwordData.newPassword} onChange={(e) => setPasswordData({...passwordData, newPassword: e.target.value})} style={{padding: '12px 16px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '15px'}} required />
-                                </div>
-                                <div style={{flex: 1, display: 'flex', flexDirection: 'column', gap: '8px'}}>
-                                    <label style={{fontSize: '14px', fontWeight: '600', color: '#334155'}}>Confirm New Password</label>
-                                    <input type="password" value={passwordData.confirmPassword} onChange={(e) => setPasswordData({...passwordData, confirmPassword: e.target.value})} style={{padding: '12px 16px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '15px'}} required />
-                                </div>
-                            </div>
-                            <button type="submit" className="btn-approve" style={{alignSelf: 'flex-start', padding: '10px 20px', backgroundColor: '#0284C7', color: 'white'}}>Update Password</button>
-                        </form>
-                    </div>
-                </div>
-            </div>
+        <div>
+          <h1 className="text-xl font-bold text-slate-900">Admin Profile Settings</h1>
+          <p className="text-sm text-slate-500 mt-0.5">Manage your account credentials and security.</p>
         </div>
-    );
+
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+          className="space-y-6"
+        >
+          {/* Username Update */}
+          <div className="rounded-2xl border border-slate-100 bg-white shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100">
+              <h2 className="text-sm font-semibold text-slate-900">Account Details</h2>
+            </div>
+            <form onSubmit={handleUpdateUsername} className="px-6 py-5 space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">Username</label>
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  required
+                  className={inputCls("max-w-md")}
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={loadingUser}
+                className="flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-60 transition-colors"
+              >
+                {loadingUser && <Loader2 className="h-4 w-4 animate-spin" />}
+                {loadingUser ? "Updating…" : "Update Username"}
+              </button>
+            </form>
+          </div>
+
+          {/* Password Update */}
+          <div className="rounded-2xl border border-slate-100 bg-white shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100">
+              <h2 className="text-sm font-semibold text-slate-900">Security</h2>
+            </div>
+            <form onSubmit={handleUpdatePassword} className="px-6 py-5 space-y-4 max-w-md">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">Current Password</label>
+                <input
+                  type="password"
+                  value={passwordData.oldPassword}
+                  onChange={(e) => setPasswordData({ ...passwordData, oldPassword: e.target.value })}
+                  required
+                  className={inputCls()}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">New Password</label>
+                  <input
+                    type="password"
+                    value={passwordData.newPassword}
+                    onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
+                    required
+                    className={inputCls()}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">Confirm New Password</label>
+                  <input
+                    type="password"
+                    value={passwordData.confirmPassword}
+                    onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })}
+                    required
+                    className={inputCls()}
+                  />
+                </div>
+              </div>
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={loadingPass}
+                  className="flex items-center gap-2 rounded-lg bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60 transition-colors"
+                >
+                  {loadingPass && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {loadingPass ? "Updating…" : "Update Password"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </motion.div>
+      </div>
+    </AppShell>
+  );
 };
 
 export default AdminUpdateProfile;

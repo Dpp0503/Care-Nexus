@@ -40,6 +40,7 @@ public class SecurityConfig {
                 .requestMatchers("/auth/**").permitAll()
                 .requestMatchers("/payment/**").hasAnyRole(RoleType.DOCTOR.name(), RoleType.ADMIN.name(), RoleType.PATIENT.name())
                 .requestMatchers("/insurance/**").hasAnyRole(RoleType.ADMIN.name(), RoleType.DOCTOR.name(), RoleType.PATIENT.name())
+                .requestMatchers("/reports/**").permitAll()
                 .anyRequest().authenticated())
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
             return http.build();                

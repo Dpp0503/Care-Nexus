@@ -8,4 +8,5 @@ public class DoctorRequest {
     private String specialization;
     private String qualification;
     private Double consultationFee;
+    private String bio;
 }

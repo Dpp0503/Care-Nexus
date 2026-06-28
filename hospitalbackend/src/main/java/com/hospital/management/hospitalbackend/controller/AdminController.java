@@ -37,6 +37,7 @@ public class AdminController {
     private final AdminService adminService;
     private final DepartmentService departmentService;
     private final SalaryService salaryService;
+    private final com.hospital.management.hospitalbackend.service.UserService userService;
     
 
     @GetMapping("/get-all-users")
@@ -113,6 +114,16 @@ public class AdminController {
                 .status(HttpStatus.OK)
                 .body("Department deleted successfully");
     }
+
+    @GetMapping("/get-department/{id}")
+    public ResponseEntity<?> getDepartmentById(@PathVariable Long id){
+        return ResponseEntity.ok(departmentService.getDepartmentById(id));
+    }
+
+    @GetMapping("/get-doctors-by-department/{departmentId}")
+    public ResponseEntity<?> getDoctorsByDepartment(@PathVariable Long departmentId){
+        return ResponseEntity.ok(departmentService.getDoctorsByDepartmentId(departmentId));
+    }
     
     @PostMapping("/toggle-profile-active")
     public ResponseEntity<String> toggleProfileActive(@RequestBody ToggleProfileRequest request){
@@ -166,5 +177,15 @@ public class AdminController {
     @GetMapping("/salary/all")
     public ResponseEntity<List<SalaryResponse>> getAllSalaries() {
         return ResponseEntity.ok(salaryService.getAllSalaries());
+    }
+
+    @GetMapping("/search-users")
+    public ResponseEntity<?> searchUsers(@org.springframework.web.bind.annotation.RequestParam("q") String keyword){
+        return ResponseEntity.ok(userService.searchUsers(keyword));
+    }
+
+    @GetMapping("/search-departments")
+    public ResponseEntity<?> searchDepartments(@org.springframework.web.bind.annotation.RequestParam("q") String keyword){
+        return ResponseEntity.ok(departmentService.searchDepartments(keyword));
     }
 }

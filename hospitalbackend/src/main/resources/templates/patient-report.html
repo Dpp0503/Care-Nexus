@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Patient Report</title>
+    <style>
+        body { font-family: Arial, sans-serif; font-size: 14px; color: #333; margin: 0; padding: 20px; }
+        .container { width: 100%; max-width: 800px; margin: 0 auto; border: 2px solid #333; padding: 20px; box-sizing: border-box; }
+        .header { border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px; display: table; width: 100%; }
+        .header-left, .header-right { display: table-cell; vertical-align: top; }
+        .header-right { text-align: right; }
+        h1, h2, h3 { color: #000; margin: 0 0 10px 0; }
+        .section { border-bottom: 2px solid #333; padding-bottom: 15px; margin-bottom: 20px; }
+        .row { display: table; width: 100%; margin-bottom: 10px; }
+        .col-half { display: table-cell; width: 50%; padding-right: 10px; vertical-align: top;}
+        .col-half-right { display: table-cell; width: 50%; padding-left: 10px; border-left: 2px solid #333; vertical-align: top;}
+        .strong { font-weight: bold; }
+        .footer { margin-top: 40px; display: table; width: 100%; }
+        .footer-col { display: table-cell; text-align: center; width: 33.3%; vertical-align: bottom; }
+        .sign-line { border-bottom: 1px solid #000; width: 150px; margin: 0 auto 5px auto; }
+        .qr-box { width: 80px; height: 80px; background-color: #ddd; margin: 0 auto 5px auto; line-height: 80px; text-align: center;}
+        .stamp { border: 2px dashed red; color: red; width: 100px; height: 100px; border-radius: 50%; display: inline-block; line-height: 100px; text-align: center; font-weight: bold; margin-bottom: 5px; }
+        ul { margin: 0; padding-left: 20px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-left">
+                <h2>Patient Information</h2>
+                <div><span class="strong">Name:</span> <span th:text="${patient != null ? patient.firstName + ' ' + patient.lastName : 'N/A'}"></span></div>
+                <div><span class="strong">Phone:</span> <span th:text="${patient != null ? patient.phoneNumber : 'N/A'}"></span></div>
+                <div><span class="strong">Blood Group:</span> <span th:text="${patient != null ? patient.bloodGroup : 'N/A'}"></span></div>
+                <div><span class="strong">Gender:</span> <span th:text="${patient != null ? patient.gender : 'N/A'}"></span></div>
+            </div>
+            <div class="header-right">
+                <div><span class="strong">Report ID:</span> #<span th:text="${appointment.id}"></span></div>
+                <div><span class="strong">Date:</span> <span th:text="${currentDate}"></span></div>
+                <div><span class="strong">Doctor:</span> <span th:text="${doctor != null ? 'Dr. ' + doctor.name : 'N/A'}"></span></div>
+            </div>
+        </div>
+
+        <!-- Visit Details -->
+        <div class="section">
+            <div class="row">
+                <div style="display: table-cell; width: 50%;">
+                    <span class="strong">Visit Details:</span> <span th:text="${appointment.reason != null ? appointment.reason : 'General Consultation'}"></span>
+                </div>
+                <div style="display: table-cell; width: 50%; text-align: right;">
+                    <span class="strong">Status:</span> <span th:text="${appointment.status}"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Medical & Vitals -->
+        <div class="section" style="border-bottom: 0; padding-bottom: 0; margin-bottom: 0;">
+            <div class="row">
+                <div class="col-half">
+                    <h3>Medical History</h3>
+                    <div th:text="${patient != null ? patient.medicalHistory : 'None reported'}"></div>
+                    <div style="margin-top:5px;"><span class="strong">Allergies:</span> <span th:text="${patient != null ? patient.allergies : 'None'}"></span></div>
+                </div>
+                <div class="col-half-right">
+                    <h3>Examination Findings</h3>
+                    <div><span class="strong">Diagnosis:</span> <span th:text="${prescription != null ? prescription.diagnosis : 'N/A'}"></span></div>
+                </div>
+            </div>
+        </div>
+        <div style="border-bottom: 2px solid #333; margin-bottom: 20px; padding-top: 15px;"></div>
+
+        <!-- Prescription & Treatment Plan -->
+        <div class="section">
+            <h3>Prescription &amp; Treatment Plan</h3>
+            <div th:if="${prescription != null}">
+                <div style="margin-bottom: 10px;"><span class="strong">Medications:</span></div>
+                <div th:text="${prescription.medications}"></div>
+                
+                <div style="margin-top: 15px;"><span class="strong">Instructions:</span></div>
+                <div th:text="${prescription.instructions}"></div>
+            </div>
+            <div th:if="${prescription == null}">
+                <p>No prescription issued.</p>
+            </div>
+        </div>
+
+        <!-- Billing Summary -->
+        <div class="section">
+            <div class="row">
+                <div class="col-half">
+                    <h3>Billing Summary</h3>
+                    <div th:if="${bill != null}">
+                        <div><span class="strong">Amount:</span> Rs. <span th:text="${bill.amount}"></span></div>
+                        <div><span class="strong">Status:</span> <span th:text="${bill.status}"></span></div>
+                        <div th:if="${bill.paymentDate != null}"><span class="strong">Paid On:</span> <span th:text="${bill.paymentDate}"></span></div>
+                    </div>
+                    <div th:if="${bill == null}">
+                        <p>No bill generated.</p>
+                    </div>
+                </div>
+                <div class="col-half-right">
+                    <h3>Insurance Summary</h3>
+                    <div th:if="${patient != null and patient.insurance != null}">
+                        <div><span class="strong">Provider:</span> <span th:text="${patient.insurance.provider}"></span></div>
+                        <div><span class="strong">Policy No:</span> <span th:text="${patient.insurance.policyNumber}"></span></div>
+                        <div><span class="strong">Coverage Amount:</span> Rs. <span th:text="${patient.insurance.coverage}"></span></div>
+                    </div>
+                    <div th:if="${patient == null or patient.insurance == null}">
+                        <p>No insurance on file.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <div class="footer-col">
+                <div class="sign-line"></div>
+                <div>Doctor Signature</div>
+                <div th:text="${doctor != null ? 'Dr. ' + doctor.name : ''}" style="font-size: 12px; margin-top: 2px;"></div>
+            </div>
+            <div class="footer-col">
+                <div class="qr-box">VERIFIED</div>
+                <div>Scan to Verify</div>
+            </div>
+            <div class="footer-col">
+                <div class="stamp">HOSPITAL<br/>STAMP</div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

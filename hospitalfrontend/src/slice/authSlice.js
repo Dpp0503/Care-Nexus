@@ -41,7 +41,7 @@ const authSlice = createSlice({
             state.roles = null;
         },
 
-        authLoading: (state, action) => {
+        authLoading: (state) => {
             state.loading = true;
             state.error = null;
             state.roles = null;

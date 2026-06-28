@@ -5,4 +5,5 @@ export const updateDepartment = async(id, name, description, headDoctorId = null
     return res;
 }
 
+
 export default updateDepartment;

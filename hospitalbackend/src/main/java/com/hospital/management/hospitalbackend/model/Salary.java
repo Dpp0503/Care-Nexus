@@ -27,6 +27,8 @@ public class Salary {
     private Doctor doctor;
 
     private Double salary;
+    
+    private Double baseSalary;
 
     private LocalDate startDate;
 
