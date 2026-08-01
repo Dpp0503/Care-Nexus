@@ -1,5 +1,7 @@
 package com.hospital.management.hospitalbackend.controller;
 
+import jakarta.validation.Valid;
+
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -47,13 +49,13 @@ public class AdminController {
 
 
     @DeleteMapping("/delete-user")
-    public ResponseEntity<String> deleteUser(@RequestBody DeleteUserRequest request){
+    public ResponseEntity<String> deleteUser(@Valid @RequestBody DeleteUserRequest request){
         adminService.deleteUser(request.getUsername());
         return ResponseEntity.ok("User deleted successfully");
     }
 
     @PostMapping("/update-role")
-    public ResponseEntity<String> updateRole(@RequestBody UpdateRoleRequest request){
+    public ResponseEntity<String> updateRole(@Valid @RequestBody UpdateRoleRequest request){
         
         adminService.updateRole(request); 
         return ResponseEntity.ok("Role updated successfully");
@@ -71,7 +73,7 @@ public class AdminController {
     }
 
     @PostMapping("/add-department")
-    public ResponseEntity<?> addDepartment(@RequestBody DepartmentRequest departmentRequest){
+    public ResponseEntity<?> addDepartment(@Valid @RequestBody DepartmentRequest departmentRequest){
         DepartmentResponse response = departmentService.addDepartment(departmentRequest);
         if(response == null || response.getId() == null){
             return ResponseEntity
@@ -84,7 +86,7 @@ public class AdminController {
     }
 
     @PostMapping("/update-department/{id}")
-    public ResponseEntity<String> updateDepartment(@PathVariable Long id, @RequestBody DepartmentRequest departmentRequest){
+    public ResponseEntity<String> updateDepartment(@PathVariable Long id, @Valid @RequestBody DepartmentRequest departmentRequest){
         try {
             DepartmentResponse res = departmentService.updateDepartment(id, departmentRequest);
             if(res == null)
@@ -126,7 +128,7 @@ public class AdminController {
     }
     
     @PostMapping("/toggle-profile-active")
-    public ResponseEntity<String> toggleProfileActive(@RequestBody ToggleProfileRequest request){
+    public ResponseEntity<String> toggleProfileActive(@Valid @RequestBody ToggleProfileRequest request){
         try {
             UserResponse user = adminService.toggleProfileActive(request);
             if(user == null){
@@ -154,7 +156,7 @@ public class AdminController {
     }
 
     @PostMapping("/role-requests/review")
-    public ResponseEntity<String> reviewRoleRequest(@RequestBody com.hospital.management.hospitalbackend.dto.User.RoleRequest.ReviewRoleRequest request){
+    public ResponseEntity<String> reviewRoleRequest(@Valid @RequestBody com.hospital.management.hospitalbackend.dto.User.RoleRequest.ReviewRoleRequest request){
         try {
             adminService.reviewRoleRequest(request);
             return ResponseEntity.ok("Role request reviewed successfully");
@@ -165,7 +167,7 @@ public class AdminController {
     }
 
     @PostMapping("/salary/set/{doctorId}")
-    public ResponseEntity<SalaryResponse> setSalaryForDoctor(@PathVariable Long doctorId, @RequestBody SalaryRequest request) {
+    public ResponseEntity<SalaryResponse> setSalaryForDoctor(@PathVariable Long doctorId, @Valid @RequestBody SalaryRequest request) {
         return ResponseEntity.ok(salaryService.setSalaryForDoctor(doctorId, request));
     }
 

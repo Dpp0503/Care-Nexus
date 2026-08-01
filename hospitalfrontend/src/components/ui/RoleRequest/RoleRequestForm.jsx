@@ -226,7 +226,7 @@ export const RoleRequestForm = () => {
         </div>
 
         {/* Right Side Panel */}
-        <div className="lg:col-span-1 hidden lg:block sticky top-6 space-y-6">
+        <div className="lg:col-span-1 block mt-8 lg:mt-0 lg:sticky lg:top-6 space-y-6">
           
           {/* Active Request Status (Only show if pending) */}
           {hasPendingRequest && (

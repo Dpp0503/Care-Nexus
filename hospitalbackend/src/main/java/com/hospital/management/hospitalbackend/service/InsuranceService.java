@@ -1,5 +1,7 @@
 package com.hospital.management.hospitalbackend.service;
 
+import com.hospital.management.hospitalbackend.exception.BusinessException;
+
 import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -38,7 +40,7 @@ public class InsuranceService {
         System.out.println(insuranceRequest);
         if(insuranceRepo.findByPolicyNumberAndProvider(insuranceRequest.getPolicyNumber(), insuranceRequest.getProvider()).isPresent())
         {
-            throw new RuntimeException("Insurance already exists");
+            throw new BusinessException("Insurance already exists");
         }
         Insurance insurance = new Insurance();
         insurance.setPolicyNumber(insuranceRequest.getPolicyNumber());
@@ -50,13 +52,13 @@ public class InsuranceService {
         insurance.setCreatedAt(LocalDate.now());
         insurance.setUpdatedAt(LocalDate.now());
         insurance.setStatus(insuranceRequest.getStatus());
-        insurance.setPatient(patientRepo.findById(insuranceRequest.getPatientId()).orElseThrow(() -> new RuntimeException("Patient not found")));
+        insurance.setPatient(patientRepo.findById(insuranceRequest.getPatientId()).orElseThrow(() -> new BusinessException("Patient not found")));
         return mapToResponse(insuranceRepo.save(insurance));
     }
 
     public InsuranceResponse updateInsurance(Long id, InsuranceRequest insuranceRequest)
     {
-        Insurance insurance = insuranceRepo.findById(id).orElseThrow(() -> new RuntimeException("Insurance not found"));
+        Insurance insurance = insuranceRepo.findById(id).orElseThrow(() -> new BusinessException("Insurance not found"));
         insurance.setPolicyNumber(insuranceRequest.getPolicyNumber());
         insurance.setProvider(insuranceRequest.getProvider());
         insurance.setCoverage(insuranceRequest.getCoverage());
@@ -65,13 +67,13 @@ public class InsuranceService {
         insurance.setTotalClaimed(0.0);
         insurance.setStatus(insuranceRequest.getStatus());
         insurance.setUpdatedAt(LocalDate.now());
-        insurance.setPatient(patientRepo.findById(insuranceRequest.getPatientId()).orElseThrow(() -> new RuntimeException("Patient not found")));
+        insurance.setPatient(patientRepo.findById(insuranceRequest.getPatientId()).orElseThrow(() -> new BusinessException("Patient not found")));
         return mapToResponse(insuranceRepo.save(insurance));
     }
 
     public InsuranceResponse getInsuranceById(Long id)
     {
-        Insurance insurance = insuranceRepo.findById(id).orElseThrow(() -> new RuntimeException("Insurance not found"));
+        Insurance insurance = insuranceRepo.findById(id).orElseThrow(() -> new BusinessException("Insurance not found"));
         checkAndExpireInsurance(insurance);
         return mapToResponse(insurance);
     }
@@ -87,14 +89,14 @@ public class InsuranceService {
 
     public InsuranceResponse getPatientInsurance( Long patientId)
     {
-        Insurance insurance = insuranceRepo.findByPatientId(patientId).orElseThrow(() -> new RuntimeException("No Insurance associate with the patient"));
+        Insurance insurance = insuranceRepo.findByPatientId(patientId).orElseThrow(() -> new BusinessException("No Insurance associate with the patient"));
         checkAndExpireInsurance(insurance);
         return mapToResponse(insurance);
     }
 
     public void deleteInsurance(Long id)
     {
-        Insurance insurance = insuranceRepo.findById(id).orElseThrow(() -> new RuntimeException("No insurance found with the given id"));
+        Insurance insurance = insuranceRepo.findById(id).orElseThrow(() -> new BusinessException("No insurance found with the given id"));
         if (insurance.getPatient() != null) {
             insurance.getPatient().setInsurance(null);
             patientRepo.save(insurance.getPatient());

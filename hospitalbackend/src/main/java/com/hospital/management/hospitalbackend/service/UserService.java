@@ -1,5 +1,7 @@
 package com.hospital.management.hospitalbackend.service;
 
+import com.hospital.management.hospitalbackend.exception.BusinessException;
+
 import java.util.Optional;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -44,24 +46,24 @@ public class UserService {
 
     public void updatePassword(String UserId, UpdateProfilePasswordRequest request){
         System.out.println("Updating password: "+request);
-        Users user = usersRepo.findById(Long.parseLong(UserId)).orElseThrow(() -> new RuntimeException("User not found"));
+        Users user = usersRepo.findById(Long.parseLong(UserId)).orElseThrow(() -> new BusinessException("User not found"));
         String oldPass = user.getPassword();
         if(passwordEncoder.matches(request.getOldPassword(), oldPass)){
             user.setPassword(passwordEncoder.encode(request.getNewPassword()));
             usersRepo.save(user);
         }
         else{
-            throw new RuntimeException("Invalid old password");
+            throw new BusinessException("Invalid old password");
         }
     }
 
     public void submitRoleRequest(String UserId, com.hospital.management.hospitalbackend.dto.User.RoleRequest.SubmitRoleRequest request) {
-        Users user = usersRepo.findById(Long.parseLong(UserId)).orElseThrow(() -> new RuntimeException("User not found"));
+        Users user = usersRepo.findById(Long.parseLong(UserId)).orElseThrow(() -> new BusinessException("User not found"));
         
         boolean hasPending = roleRequestRepo.findByUser(user).stream()
             .anyMatch(r -> r.getStatus() == com.hospital.management.hospitalbackend.model.Enum.RoleRequestStatus.PENDING);
         if (hasPending) {
-            throw new RuntimeException("You already have a pending role request.");
+            throw new BusinessException("You already have a pending role request.");
         }
         
         com.hospital.management.hospitalbackend.model.RoleRequest roleRequest = new com.hospital.management.hospitalbackend.model.RoleRequest();
@@ -75,7 +77,7 @@ public class UserService {
     }
 
     public java.util.List<com.hospital.management.hospitalbackend.dto.User.RoleRequest.RoleRequestResponse> getMyRoleRequests(String UserId) {
-        Users user = usersRepo.findById(Long.parseLong(UserId)).orElseThrow(() -> new RuntimeException("User not found"));
+        Users user = usersRepo.findById(Long.parseLong(UserId)).orElseThrow(() -> new BusinessException("User not found"));
         java.util.List<com.hospital.management.hospitalbackend.model.RoleRequest> requests = roleRequestRepo.findByUser(user);
         java.util.List<com.hospital.management.hospitalbackend.dto.User.RoleRequest.RoleRequestResponse> response = new java.util.ArrayList<>();
         

@@ -1,5 +1,7 @@
 package com.hospital.management.hospitalbackend.controller;
 
+import jakarta.validation.Valid;
+
 
 
 import org.springframework.http.ResponseEntity;
@@ -42,7 +44,7 @@ public class UserController {
     }
 
     @PostMapping("/update-profile")
-    public ResponseEntity<?> updateProfile(Authentication authentication, @RequestBody UpdateProfileRequest request){
+    public ResponseEntity<?> updateProfile(Authentication authentication, @Valid @RequestBody UpdateProfileRequest request){
         System.out.println("Request: "+request);
         System.out.println("Updating user profile");
          Users user = (Users) authentication.getPrincipal();
@@ -51,7 +53,7 @@ public class UserController {
     }
 
     @PostMapping("/update-password")
-    public ResponseEntity<?> updatePassword(Authentication authentication, @RequestBody UpdateProfilePasswordRequest request){
+    public ResponseEntity<?> updatePassword(Authentication authentication, @Valid @RequestBody UpdateProfilePasswordRequest request){
        Users user = (Users) authentication.getPrincipal();
        userService.updatePassword(user.getId().toString(), request);
        return ResponseEntity.ok("Password updated successfully");
@@ -59,7 +61,7 @@ public class UserController {
     }
 
     @PostMapping("/submit-role-request")
-    public ResponseEntity<?> submitRoleRequest(Authentication authentication, @RequestBody com.hospital.management.hospitalbackend.dto.User.RoleRequest.SubmitRoleRequest request){
+    public ResponseEntity<?> submitRoleRequest(Authentication authentication, @Valid @RequestBody com.hospital.management.hospitalbackend.dto.User.RoleRequest.SubmitRoleRequest request){
         Users user = (Users) authentication.getPrincipal();
         userService.submitRoleRequest(user.getId().toString(), request);
         return ResponseEntity.ok("Role request submitted successfully");

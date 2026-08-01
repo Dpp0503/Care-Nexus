@@ -70,17 +70,17 @@ export function ConfirmDialog({
           </div>
         </DialogHeader>
 
-        <DialogFooter className="gap-2 mt-2">
+        <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2 mt-2">
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}
             disabled={loading}
-            className="flex-1"
+            className="w-full sm:w-auto flex-1"
           >
             {cancelText}
           </Button>
           <Button
-            className={`flex-1 ${confirmClass}`}
+            className={`w-full sm:w-auto flex-1 ${confirmClass}`}
             onClick={onConfirm}
             disabled={loading}
           >
@@ -118,23 +118,24 @@ export function ApprovalDialog({
           )}
         </DialogHeader>
 
-        <DialogFooter className="flex gap-2 mt-2">
+        <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2 mt-2">
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}
             disabled={loading}
+            className="w-full sm:w-auto"
           >
             Cancel
           </Button>
           <Button
-            className="bg-red-600 hover:bg-red-700 text-white border-0"
+            className="bg-red-600 hover:bg-red-700 text-white border-0 w-full sm:w-auto"
             onClick={onReject}
             disabled={loading}
           >
             {loading ? "…" : rejectText}
           </Button>
           <Button
-            className="bg-green-600 hover:bg-green-700 text-white border-0"
+            className="bg-green-600 hover:bg-green-700 text-white border-0 w-full sm:w-auto"
             onClick={onApprove}
             disabled={loading}
           >

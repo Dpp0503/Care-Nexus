@@ -8,4 +8,4 @@ export const razorPay = () => {
     })
 }
 
-export default razorPay;
+export default razorPay;x

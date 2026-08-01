@@ -281,8 +281,8 @@ export const UpdateDoctorProfile = () => {
         </div>
       </div>
 
-      {/* Right Side Panel */}
-      <div className="lg:col-span-1 hidden lg:block sticky top-6 space-y-6">
+      {/* Right Column: Profile Stats */}
+      <div className="lg:col-span-1 block mt-8 lg:mt-0 lg:sticky lg:top-6 space-y-6">
         
         {/* Profile Completion */}
         <div className="rounded-2xl border border-slate-200 bg-white shadow-sm p-5">
@@ -315,7 +315,7 @@ export const UpdateDoctorProfile = () => {
               <TrendingUp className="h-4 w-4 text-emerald-500" /> This Month
             </h3>
           </div>
-          <div className="p-5 grid grid-cols-2 gap-4">
+          <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="bg-emerald-50 rounded-xl p-3 border border-emerald-100">
               <div className="flex items-center gap-1.5 text-emerald-700 mb-1">
                 <Calendar className="h-3.5 w-3.5" />

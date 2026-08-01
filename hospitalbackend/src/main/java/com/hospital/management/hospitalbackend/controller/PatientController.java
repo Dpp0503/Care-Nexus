@@ -1,5 +1,9 @@
 package com.hospital.management.hospitalbackend.controller;
 
+import jakarta.validation.Valid;
+
+import com.hospital.management.hospitalbackend.exception.BusinessException;
+
 
 import java.util.List;
 
@@ -55,7 +59,7 @@ public class PatientController {
     }
 
     @PostMapping("/update-patient-profile")
-    public ResponseEntity<PatientResponse> updatePatientProfile(Authentication authentication, @RequestBody PatientRequest request){
+    public ResponseEntity<PatientResponse> updatePatientProfile(Authentication authentication, @Valid @RequestBody PatientRequest request){
         Users user = (Users) authentication.getPrincipal();
         PatientResponse response = patientService.updatePatient(user.getId().toString(), request);
         return ResponseEntity.ok(response);
@@ -111,7 +115,7 @@ public class PatientController {
     }
 
     @PostMapping("/book-appointment")
-    public ResponseEntity<?> bookAppointment(Authentication authentication, @RequestBody AppointmentRequest appointmentRequest)
+    public ResponseEntity<?> bookAppointment(Authentication authentication, @Valid @RequestBody AppointmentRequest appointmentRequest)
     {
         Users user = (Users) authentication.getPrincipal();
         AppointmentResponse response = appointmentService.bookAppointment(user.getId().toString(), appointmentRequest);
@@ -126,7 +130,7 @@ public class PatientController {
     }
 
     @PostMapping("/update-appointment/{appointmentId}")
-    public ResponseEntity<?> updateAppointment(Authentication authentication, @RequestBody UpdateAppointmentRequest updateAppointmentRequest, @PathVariable String appointmentId)
+    public ResponseEntity<?> updateAppointment(Authentication authentication, @Valid @RequestBody UpdateAppointmentRequest updateAppointmentRequest, @PathVariable String appointmentId)
     {
         Users user = (Users) authentication.getPrincipal();
         AppointmentResponse response = appointmentService.updateAppointment(appointmentId, updateAppointmentRequest, user.getId().toString());
@@ -205,7 +209,7 @@ public class PatientController {
         // Ownership Check
         AppointmentResponse appointment = appointmentService.getAppointmentById(prescription.getAppointmentId());
         if(!appointment.getPatientId().equals(user.getId())){
-             throw new RuntimeException("Unauthorized access to prescription");
+             throw new BusinessException("Unauthorized access to prescription");
         }
         return ResponseEntity.ok(prescription);
     }
@@ -238,7 +242,7 @@ public class PatientController {
         Users user = (Users) authentication.getPrincipal();
         BillResponse bill = billService.getBillByAppointment(Long.parseLong(appointmentId));
         if(!bill.getPatient().equals(user.getId())){
-            throw new RuntimeException("Unauthorized access to bill");
+            throw new BusinessException("Unauthorized access to bill");
         }
         return ResponseEntity.ok(bill);
     }
@@ -254,19 +258,19 @@ public class PatientController {
         Users user = (Users) authentication.getPrincipal();
        AppointmentResponse appointment = appointmentService.getAppointmentById(billService.getBillById(billId).getAppointment());
        if(!appointment.getPatientId().equals(user.getId())){
-           throw new RuntimeException("Unauthorized access to bill");
+           throw new BusinessException("Unauthorized access to bill");
        }
         return ResponseEntity.ok(billService.createPaymentOrder(billId));
     }
 
     @PostMapping("/verify-payment")
-    public ResponseEntity<?> verifyPayment(Authentication authentication, @RequestBody java.util.Map<String, Object> data){
+    public ResponseEntity<?> verifyPayment(Authentication authentication, @Valid @RequestBody java.util.Map<String, Object> data){
         Users user = (Users) authentication.getPrincipal();
         Long billId = Long.parseLong(data.get("billId").toString());
         
         AppointmentResponse appointment = appointmentService.getAppointmentById(billService.getBillById(billId).getAppointment());
         if(!appointment.getPatientId().equals(user.getId())){
-            throw new RuntimeException("Unauthorized access to bill");
+            throw new BusinessException("Unauthorized access to bill");
         }
 
         String orderId = data.get("razorpay_order_id").toString();

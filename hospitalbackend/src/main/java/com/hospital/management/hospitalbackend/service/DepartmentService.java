@@ -1,5 +1,7 @@
 package com.hospital.management.hospitalbackend.service;
 
+import com.hospital.management.hospitalbackend.exception.BusinessException;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -36,7 +38,7 @@ public class DepartmentService {
             
             if (request.getHeadDoctorId() != null) {
                 Doctor headDoctor = doctorRepo.findById(request.getHeadDoctorId())
-                    .orElseThrow(() -> new RuntimeException("Head Doctor not found"));
+                    .orElseThrow(() -> new BusinessException("Head Doctor not found"));
                 department.setHeadDoctor(headDoctor);
             }
             
@@ -61,14 +63,14 @@ public class DepartmentService {
     {
         try {
             Department department = departmentRepo.findById(id)
-                .orElseThrow(() -> new RuntimeException("Department not found"));
+                .orElseThrow(() -> new BusinessException("Department not found"));
                 
             department.setName(request.getName());
             department.setDescription(request.getDescription());
             
             if (request.getHeadDoctorId() != null) {
                  Doctor headDoctor =     doctorRepo.findById(request.getHeadDoctorId())
-                    .orElseThrow(() -> new RuntimeException("Head Doctor not found"));
+                    .orElseThrow(() -> new BusinessException("Head Doctor not found"));
                 department.setHeadDoctor(headDoctor);
             }
             
@@ -90,7 +92,7 @@ public class DepartmentService {
     public int deleteDepartment(Long id)
     {
         try {
-            Department dept = departmentRepo.findById(id).orElseThrow(() -> new RuntimeException("Department not found"));
+            Department dept = departmentRepo.findById(id).orElseThrow(() -> new BusinessException("Department not found"));
             
             if (dept.getHeadDoctor() != null) {
                 Doctor headDoctor = dept.getHeadDoctor();
@@ -130,7 +132,7 @@ public class DepartmentService {
     {
         try {
             Department department = departmentRepo.findById(id)
-                .orElseThrow(() -> new RuntimeException("Department not found"));
+                .orElseThrow(() -> new BusinessException("Department not found"));
             return mapToResponse(department, true);
         } catch (Exception e) {
             e.printStackTrace();
@@ -141,7 +143,7 @@ public class DepartmentService {
     public Set<DoctorResponse> getDoctorsByDepartmentId(Long id)
     {
         Department department = departmentRepo.findById(id)
-            .orElseThrow(() -> new RuntimeException("Department not found"));
+            .orElseThrow(() -> new BusinessException("Department not found"));
             
         return department.getDoctors().stream()
             .map(this::mapToDoctorResponse)

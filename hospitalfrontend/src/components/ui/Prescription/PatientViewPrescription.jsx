@@ -255,8 +255,8 @@ export const PatientViewPrescription = () => {
           )}
         </div>
 
-        {/* Right Panel: Prescribed By */}
-        <div className="lg:col-span-1 hidden lg:block sticky top-6">
+        {/* Action Panel */}
+        <div className="lg:col-span-1 block mt-8 lg:mt-0 lg:sticky lg:top-6">
           {!loading && !error && prescription && (
             <div className="space-y-6">
               <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">

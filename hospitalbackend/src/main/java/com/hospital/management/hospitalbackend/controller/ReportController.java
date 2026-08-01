@@ -25,6 +25,9 @@ public class ReportController {
     @GetMapping("/appointment/{id}")
     public ResponseEntity<byte[]> downloadPatientReport(@PathVariable Long id, Authentication authentication) {
         try {
+            if (authentication == null || !(authentication.getPrincipal() instanceof Users)) {
+                return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+            }
             Users user = (Users) authentication.getPrincipal();
             byte[] pdfBytes = reportService.generatePatientReport(id, user);
             

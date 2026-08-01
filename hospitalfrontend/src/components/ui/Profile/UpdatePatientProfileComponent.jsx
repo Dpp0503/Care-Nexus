@@ -423,7 +423,7 @@ export const ProfileCompleteComponent = () => {
       </div>
 
       {/* Right Column: Profile Stats */}
-      <div className="lg:col-span-1 hidden lg:block sticky top-6">
+      <div className="lg:col-span-1 block mt-8 lg:mt-0 lg:sticky lg:top-6">
         <ProfileStatsPanel 
           formData={formData} 
           appointmentsCount={appointmentsCount} 

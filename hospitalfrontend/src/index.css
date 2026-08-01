@@ -197,4 +197,55 @@
   .cn-page {
     padding: 20px 16px;
   }
+
+  /* Responsive Tables (Card layout on mobile) */
+  .cn-table-responsive table, 
+  .cn-table-responsive thead, 
+  .cn-table-responsive tbody, 
+  .cn-table-responsive th, 
+  .cn-table-responsive td, 
+  .cn-table-responsive tr {
+    display: block;
+  }
+  
+  .cn-table-responsive thead tr {
+    position: absolute;
+    top: -9999px;
+    left: -9999px;
+  }
+  
+  .cn-table-responsive tr {
+    margin-bottom: 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    padding: 0.5rem;
+  }
+  
+  .cn-table-responsive td {
+    border: none;
+    position: relative;
+    padding-left: 50% !important;
+    text-align: right;
+    min-height: 2.5rem;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+  }
+  
+  .cn-table-responsive td:before {
+    position: absolute;
+    top: 50%;
+    left: 1rem;
+    width: 45%;
+    transform: translateY(-50%);
+    padding-right: 10px;
+    white-space: nowrap;
+    text-align: left;
+    font-weight: 600;
+    content: attr(data-label);
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+  }
 }

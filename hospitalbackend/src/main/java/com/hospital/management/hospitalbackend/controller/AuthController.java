@@ -1,5 +1,7 @@
 package com.hospital.management.hospitalbackend.controller;
 
+import jakarta.validation.Valid;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -24,12 +26,12 @@ public class AuthController {
     
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(auth.login(request));
     }
 
     @PostMapping("/register")
-    public ResponseEntity<SignUpResponse> register(@RequestBody SignUpRequest request) {
+    public ResponseEntity<SignUpResponse> register(@Valid @RequestBody SignUpRequest request) {
         return ResponseEntity.ok(auth.signUp(request));
     }
 

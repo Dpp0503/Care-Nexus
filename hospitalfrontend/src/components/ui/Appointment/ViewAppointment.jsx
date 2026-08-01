@@ -273,7 +273,7 @@ export const ViewAppointment = () => {
         {loading && (
           <div className="rounded-2xl border border-slate-100 bg-white p-6 space-y-4 shadow-sm">
             <SkeletonPulse className="h-6 w-40" />
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {[...Array(4)].map((_, i) => (
                 <div key={i} className="space-y-2">
                   <SkeletonPulse className="h-3 w-20" />
@@ -419,7 +419,7 @@ export const ViewAppointment = () => {
         )}
         </div>
 
-        <div className="lg:col-span-1 hidden lg:block sticky top-6">
+        <div className="lg:col-span-1 block mt-8 lg:mt-0 lg:sticky lg:top-6">
            <AppointmentSidePanel appointment={appointment} doctor={doctor} />
         </div>
       </div>

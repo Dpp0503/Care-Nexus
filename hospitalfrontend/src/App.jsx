@@ -1,6 +1,10 @@
 import './App.css'
-import {BrowserRouter} from "react-router-dom"
-import { Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom'
+import { Toaster } from 'react-hot-toast'
+import ErrorBoundary from './components/ui/ErrorBoundary.jsx'
+import NotFoundPage from './pages/NotFoundPage.jsx'
+import ServerErrorPage from './pages/ServerErrorPage.jsx'
+import ForbiddenPage from './pages/ForbiddenPage.jsx'
 import LoginPage from "./pages/LoginPage.jsx"
 import RegisterPage from "./pages/RegistrationPage.jsx"
 import PatientHomePage from "./pages/Patient/PatientHomePage.jsx"
@@ -40,12 +44,17 @@ import DoctorDepartmentList from './components/ui/Department/DoctorDepartmentLis
 function App() {
 
   return (
+    <ErrorBoundary>
+      <Toaster position="top-right" />
       <BrowserRouter>
         <Routes>
           {/* Public Routes */}
+          <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/logout" element={<LogoutPage />} />
+          <Route path="/500" element={<ServerErrorPage />} />
+          <Route path="/403" element={<ForbiddenPage />} />
 
           {/* Patient Routes */}
           <Route element={<ProtectedRoute allowedRoles={['PATIENT']}/>}>
@@ -92,9 +101,12 @@ function App() {
             <Route path="/department/details/:id" element={<DepartmentDetails />} />
             <Route path="/book-appointment/:doctorId" element={<CreateAppointment />} />
           </Route>
+
+          {/* Fallback 404 Route */}
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </BrowserRouter>
-    
+    </ErrorBoundary>
   )
 }
 

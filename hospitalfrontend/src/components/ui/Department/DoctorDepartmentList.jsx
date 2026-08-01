@@ -87,7 +87,7 @@ const DoctorDepartmentList = () => {
               
               <div className="flex items-center gap-6">
                 {dept.headDoctorName && (
-                  <div className="text-right hidden sm:block">
+                  <div className="text-left sm:text-right mt-2 sm:mt-0">
                     <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Head of Department</p>
                     <p className="text-sm font-bold text-slate-800">Dr. {dept.headDoctorName}</p>
                   </div>

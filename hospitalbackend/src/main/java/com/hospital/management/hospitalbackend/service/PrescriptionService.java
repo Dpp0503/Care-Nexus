@@ -1,5 +1,7 @@
 package com.hospital.management.hospitalbackend.service;
 
+import com.hospital.management.hospitalbackend.exception.BusinessException;
+
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -24,10 +26,10 @@ public class PrescriptionService {
     
     public PrescriptionResponse createPrescription(PrescriptionRequest request) {
         Appointment appointment = appointmentRepo.findById(request.getAppointmentId())
-                .orElseThrow(() -> new RuntimeException("Appointment not found"));
+                .orElseThrow(() -> new BusinessException("Appointment not found"));
         
         if (appointment.getStatus() != AppointmentStatus.Completed && appointment.getStatus() != AppointmentStatus.Pending_Payment) {
-            throw new RuntimeException("Cannot create a prescription for an appointment that is not Completed or Pending Payment.");
+            throw new BusinessException("Cannot create a prescription for an appointment that is not Completed or Pending Payment.");
         }
 
         Prescription prescription = new Prescription();
@@ -43,7 +45,7 @@ public class PrescriptionService {
 
     public PrescriptionResponse getPrescriptionById(Long id) {
         Prescription prescription = prescriptionRepo.findById(id)
-                .orElseThrow(() -> new RuntimeException("Prescription not found"));
+                .orElseThrow(() -> new BusinessException("Prescription not found"));
         return mapToResponse(prescription);
     }
 
@@ -65,7 +67,7 @@ public class PrescriptionService {
 
     public PrescriptionResponse updatePrescription(Long id, PrescriptionRequest request) {
         Prescription prescription = prescriptionRepo.findById(id)
-                .orElseThrow(() -> new RuntimeException("Prescription not found"));
+                .orElseThrow(() -> new BusinessException("Prescription not found"));
 
         prescription.setDiagnosis(request.getDiagnosis());
         prescription.setInstructions(request.getInstructions());
@@ -73,7 +75,7 @@ public class PrescriptionService {
         
         if (request.getAppointmentId() != null) {
             Appointment appointment = appointmentRepo.findById(request.getAppointmentId())
-                    .orElseThrow(() -> new RuntimeException("Appointment not found"));
+                    .orElseThrow(() -> new BusinessException("Appointment not found"));
             prescription.setAppointment(appointment);
         }
 
@@ -83,7 +85,7 @@ public class PrescriptionService {
 
     public void deletePrescription(Long id) {
         if(!prescriptionRepo.findById(id).isPresent()){
-            throw new RuntimeException("Prescription not found");
+            throw new BusinessException("Prescription not found");
         }
         prescriptionRepo.deleteById(id);
     }

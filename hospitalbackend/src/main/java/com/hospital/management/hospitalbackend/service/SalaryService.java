@@ -1,5 +1,7 @@
 package com.hospital.management.hospitalbackend.service;
 
+import com.hospital.management.hospitalbackend.exception.BusinessException;
+
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -28,7 +30,7 @@ public class SalaryService {
     private final DoctorRepo doctorRepo;
 
     public SalaryResponse setSalaryForDoctor(Long doctorId, SalaryRequest request) {
-        Doctor doctor = doctorRepo.findById(doctorId).orElseThrow(() -> new RuntimeException("Doctor not found"));
+        Doctor doctor = doctorRepo.findById(doctorId).orElseThrow(() -> new BusinessException("Doctor not found"));
         
         Salary salary = doctor.getSalary();
         if (salary == null) {
@@ -37,7 +39,7 @@ public class SalaryService {
         } else {
             // If updating an existing salary, ensure the pending amount is paid first
             if (salary.getStatus() != SalaryStatus.PAID) {
-                throw new RuntimeException("Cannot update salary. Please pay the pending amount first.");
+                throw new BusinessException("Cannot update salary. Please pay the pending amount first.");
             }
         }
         
@@ -56,17 +58,17 @@ public class SalaryService {
     }
 
     public SalaryResponse paySalary(Long doctorId) {
-        Doctor doctor = doctorRepo.findById(doctorId).orElseThrow(() -> new RuntimeException("Doctor not found"));
+        Doctor doctor = doctorRepo.findById(doctorId).orElseThrow(() -> new BusinessException("Doctor not found"));
         Salary salary = doctor.getSalary();
         
         if (salary == null) {
-            throw new RuntimeException("No salary found for this doctor");
+            throw new BusinessException("No salary found for this doctor");
         }
         
         checkAndUpdateBillingCycle(salary);
         
         if (salary.getStatus() == SalaryStatus.PAID) {
-            throw new RuntimeException("Salary is already paid");
+            throw new BusinessException("Salary is already paid");
         }
         
         salary.setStatus(SalaryStatus.PAID);
@@ -76,9 +78,9 @@ public class SalaryService {
     }
 
     public SalaryResponse getSalaryByDoctorId(Long doctorId) {
-        Doctor doctor = doctorRepo.findById(doctorId).orElseThrow(() -> new RuntimeException("Doctor not found"));
+        Doctor doctor = doctorRepo.findById(doctorId).orElseThrow(() -> new BusinessException("Doctor not found"));
         if (doctor.getSalary() == null) {
-            throw new RuntimeException("No salary found for this doctor");
+            throw new BusinessException("No salary found for this doctor");
         }
         checkAndUpdateBillingCycle(doctor.getSalary());
         return mapToResponse(doctor.getSalary());

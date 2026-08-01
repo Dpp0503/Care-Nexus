@@ -40,7 +40,7 @@ public class SecurityConfig {
                 .requestMatchers("/auth/**").permitAll()
                 .requestMatchers("/payment/**").hasAnyRole(RoleType.DOCTOR.name(), RoleType.ADMIN.name(), RoleType.PATIENT.name())
                 .requestMatchers("/insurance/**").hasAnyRole(RoleType.ADMIN.name(), RoleType.DOCTOR.name(), RoleType.PATIENT.name())
-                .requestMatchers("/reports/**").permitAll()
+                .requestMatchers("/reports/**").hasAnyRole(RoleType.PATIENT.name(), RoleType.DOCTOR.name(), RoleType.ADMIN.name())
                 .anyRequest().authenticated())
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
             return http.build();                
@@ -50,7 +50,7 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource()
     {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of("http://localhost:5173"));
+        configuration.setAllowedOrigins(List.of("http://localhost:5173", "http://192.168.31.41:5173"));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         configuration.setAllowCredentials(true);

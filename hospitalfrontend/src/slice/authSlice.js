@@ -33,6 +33,7 @@ const authSlice = createSlice({
 
         logout: (state) => {
             localStorage.removeItem("jwt_token");
+            localStorage.removeItem("redux_auth_state");
             state.userId = null;
             state.isAuthenticated = false;
             state.token = null;

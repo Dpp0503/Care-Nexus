@@ -1,5 +1,7 @@
 package com.hospital.management.hospitalbackend.service;
 
+import com.hospital.management.hospitalbackend.exception.BusinessException;
+
 import org.springframework.stereotype.Service;
 
 import com.hospital.management.hospitalbackend.dto.Doctor.DoctorRequest;
@@ -26,7 +28,7 @@ public class DoctorService {
 
     public DoctorResponse getDoctorById(String id){
        try {
-         Doctor doctor = doctorRepo.findById(Long.parseLong(id)).orElseThrow(() -> new RuntimeException("Doctor not found"));
+         Doctor doctor = doctorRepo.findById(Long.parseLong(id)).orElseThrow(() -> new BusinessException("Doctor not found"));
          DoctorResponse response = new DoctorResponse();
          response.setId(doctor.getId());
          response.setName(doctor.getName());
@@ -47,7 +49,7 @@ public class DoctorService {
             Doctor doctor = doctorRepo.findById(Long.parseLong(id)).orElse(null);
             if(doctor == null){
                 doctor = new Doctor();
-                Users user = usersRepo.findById(Long.parseLong(id)).orElseThrow(() -> new RuntimeException("User not found"));
+                Users user = usersRepo.findById(Long.parseLong(id)).orElseThrow(() -> new BusinessException("User not found"));
                 doctor.setUser(user);
             }
             doctor.setName(request.getName());
@@ -73,7 +75,7 @@ public class DoctorService {
 
     public int deleteDoctor(String id){
        try {
-         Doctor doctor = doctorRepo.findById(Long.parseLong(id)).orElseThrow(() -> new RuntimeException("Doctor not found"));
+         Doctor doctor = doctorRepo.findById(Long.parseLong(id)).orElseThrow(() -> new BusinessException("Doctor not found"));
          
          // Break Department bidirectional links to prevent "transient instance" errors during flush
          if (doctor.getHeadDepartment() != null) {
@@ -90,7 +92,7 @@ public class DoctorService {
              doctor.getDepartments().clear();
          }
          
-         Users user = usersRepo.findById(Long.parseLong(id)).orElseThrow(() -> new RuntimeException("User not found"));
+         Users user = usersRepo.findById(Long.parseLong(id)).orElseThrow(() -> new BusinessException("User not found"));
          user.setDoctor(null);
          user.getRoles().clear();
          user.getRoles().add(RoleType.NONE);

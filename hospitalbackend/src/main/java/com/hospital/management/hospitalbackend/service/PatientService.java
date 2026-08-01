@@ -1,5 +1,7 @@
 package com.hospital.management.hospitalbackend.service;
 
+import com.hospital.management.hospitalbackend.exception.BusinessException;
+
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +33,7 @@ public class PatientService {
 
     public PatientResponse getPatientById(String id){
       try {
-          Patient patient = patientRepo.findById(Long.parseLong(id)).orElseThrow(() -> new RuntimeException("Patient not found"));
+          Patient patient = patientRepo.findById(Long.parseLong(id)).orElseThrow(() -> new BusinessException("Patient not found"));
           PatientResponse response = new PatientResponse();
           response.setId(patient.getId());
           response.setFirstName(patient.getFirstName());
@@ -60,7 +62,7 @@ public class PatientService {
        try {
          if(patient == null){
              patient = new Patient();
-             Users user = usersRepo.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
+             Users user = usersRepo.findById(userId).orElseThrow(() -> new BusinessException("User not found"));
              patient.setUser(user);
          }
  
@@ -99,8 +101,8 @@ public class PatientService {
 
     public int deletePatient(String id){
        try {
-         Patient patient = patientRepo.findById(Long.parseLong(id)).orElseThrow(() -> new RuntimeException("Patient not found"));
-         Users user = usersRepo.findById(Long.parseLong(id)).orElseThrow(() -> new RuntimeException("User not found"));
+         Patient patient = patientRepo.findById(Long.parseLong(id)).orElseThrow(() -> new BusinessException("Patient not found"));
+         Users user = usersRepo.findById(Long.parseLong(id)).orElseThrow(() -> new BusinessException("User not found"));
          user.setPatient(null);
          user.getRoles().clear();
          user.getRoles().add(RoleType.NONE);
@@ -133,7 +135,7 @@ public class PatientService {
     }
 
     public DoctorResponse getDoctorById(Long id) {
-        Doctor doctor = doctorRepo.findById(id).orElseThrow(() -> new RuntimeException("Doctor not found"));
+        Doctor doctor = doctorRepo.findById(id).orElseThrow(() -> new BusinessException("Doctor not found"));
         DoctorResponse d = new DoctorResponse();
         d.setId(doctor.getId());
         d.setName(doctor.getName());

@@ -54,7 +54,7 @@ function PatientInfoModal({ patient, open, onClose }) {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid grid-cols-2 gap-3 mt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
           {fields.map(({ label, value }) => (
             <div key={label} className={label === "Medical History" || label === "Allergies" || label === "Medications" ? "col-span-2" : ""}>
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-0.5">{label}</p>
@@ -222,7 +222,7 @@ export const DoctorAppointments = () => {
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
             </div>
           ) : patient ? (
-            <div className="grid grid-cols-2 gap-3 mt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
               {[
                 { label: "Full Name",       value: `${patient.firstName} ${patient.lastName}` },
                 { label: "Phone",           value: patient.phoneNumber },

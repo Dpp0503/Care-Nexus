@@ -1,5 +1,7 @@
 package com.hospital.management.hospitalbackend.service;
 
+import com.hospital.management.hospitalbackend.exception.BusinessException;
+
 
 
 import org.json.JSONObject;
@@ -24,7 +26,7 @@ public class RazorPayService {
         try {
             int amountInPaise = (int) (amount * 100);
             if (amountInPaise < 100) {
-                throw new RuntimeException("Amount must be at least 1 INR");
+                throw new BusinessException("Amount must be at least 1 INR");
             }
 
             JSONObject orderRequest = new JSONObject();
@@ -35,7 +37,7 @@ public class RazorPayService {
             Order order = razorpayClient.orders.create(orderRequest);
             return order.get("id");
         } catch (Exception e) {
-            throw new RuntimeException("Error creating order: " + e.getMessage());
+            throw new BusinessException("Error creating order: " + e.getMessage());
         }
     }
 
@@ -56,7 +58,7 @@ public class RazorPayService {
 
             return computedSignature.equals(signature);
         } catch (Exception e) {
-            throw new RuntimeException("Error verifying payment signature: " + e.getMessage());
+            throw new BusinessException("Error verifying payment signature: " + e.getMessage());
         }
     }
 }

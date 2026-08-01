@@ -1,5 +1,7 @@
 package com.hospital.management.hospitalbackend.controller;
 
+import jakarta.validation.Valid;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,13 +24,13 @@ public class InsuranceController {
     private final InsuranceService insuranceService;
 
     @PostMapping("/add")
-    public ResponseEntity<?> addInsurnace(@RequestBody InsuranceRequest insuranceRequest)
+    public ResponseEntity<?> addInsurnace(@Valid @RequestBody InsuranceRequest insuranceRequest)
     {
         return ResponseEntity.ok(insuranceService.addInsurance(insuranceRequest));
     }
 
     @PostMapping("/update/{id}")
-    public ResponseEntity<?> updateInsurance(@PathVariable Long id,@RequestBody InsuranceRequest insuranceRequest)
+    public ResponseEntity<?> updateInsurance(@PathVariable Long id,@Valid @RequestBody InsuranceRequest insuranceRequest)
     {
         return ResponseEntity.ok(insuranceService.updateInsurance(id, insuranceRequest));
     }

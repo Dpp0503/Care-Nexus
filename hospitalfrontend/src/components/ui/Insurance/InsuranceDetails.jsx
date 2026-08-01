@@ -437,7 +437,7 @@ export const InsuranceDetails = () => {
             </div>
 
             {/* Info grid */}
-            <div className="px-6 py-5 grid grid-cols-2 gap-5">
+            <div className="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Valid From</p>
                 <p className="text-sm font-medium text-slate-800">{insurance.startDate}</p>
@@ -539,7 +539,7 @@ export const InsuranceDetails = () => {
       </div>
 
         {/* Education Panel Column */}
-        <div className="lg:col-span-2 hidden lg:block">
+        <div className="lg:col-span-2 block mt-8 lg:mt-0">
           <div className="sticky top-6 space-y-6">
             <EducationPanel insurance={insurance} />
             <div className="rounded-2xl border border-slate-100 bg-white shadow-sm overflow-hidden p-6 flex justify-center items-center">

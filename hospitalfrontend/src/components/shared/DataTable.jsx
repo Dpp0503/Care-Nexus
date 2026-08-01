@@ -43,7 +43,7 @@ export function DataTable({ columns = [], data = [], className }) {
   }, [data, sortKey, sortDir]);
 
   return (
-    <div className={cn("w-full overflow-x-auto rounded-xl border border-slate-100 bg-white shadow-sm", className)}>
+    <div className={cn("w-full overflow-x-auto rounded-xl border border-slate-100 bg-white shadow-sm cn-table-responsive", className)}>
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-slate-100 bg-slate-50/70">
@@ -92,6 +92,7 @@ export function DataTable({ columns = [], data = [], className }) {
               {columns.map((col) => (
                 <td
                   key={col.key}
+                  data-label={col.header}
                   className={cn(
                     "px-5 py-4 text-slate-700 align-middle",
                     col.className

@@ -1,5 +1,7 @@
 package com.hospital.management.hospitalbackend.controller;
 
+import jakarta.validation.Valid;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,7 +23,7 @@ public class BillController {
     private final BillService billService;
 
     @PostMapping("/generate-bill")
-    public ResponseEntity<?> generateBill(@RequestBody BillRequest billRequest){
+    public ResponseEntity<?> generateBill(@Valid @RequestBody BillRequest billRequest){
         return ResponseEntity.ok(billService.generateBill(billRequest));
     }
 
@@ -31,7 +33,7 @@ public class BillController {
     }
 
     @PostMapping("/verify-payment")
-    public ResponseEntity<?> verifyPayment(@RequestBody java.util.Map<String, Object> data){
+    public ResponseEntity<?> verifyPayment(@Valid @RequestBody java.util.Map<String, Object> data){
         Long billId = Long.parseLong(data.get("billId").toString());
         String orderId = data.get("razorpay_order_id").toString();
         String paymentId = data.get("razorpay_payment_id").toString();

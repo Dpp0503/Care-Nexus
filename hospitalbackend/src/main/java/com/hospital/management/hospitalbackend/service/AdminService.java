@@ -1,5 +1,7 @@
 package com.hospital.management.hospitalbackend.service;
 
+import com.hospital.management.hospitalbackend.exception.BusinessException;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -44,7 +46,7 @@ public class AdminService {
        try {
          List<Users> users = usersRepo.findAll();
          if(users.isEmpty()){
-             throw new RuntimeException("No users found");
+             throw new BusinessException("No users found");
          }
          List<UserResponse> response = new ArrayList<>();
          for(Users user : users){
@@ -96,17 +98,17 @@ public class AdminService {
      }
 
      public void updateRole(UpdateRoleRequest request){
-        Users user = usersRepo.findByUsername(request.getUsername()).orElseThrow(() -> new RuntimeException("User not found"));
+        Users user = usersRepo.findByUsername(request.getUsername()).orElseThrow(() -> new BusinessException("User not found"));
 
         List<BillResponse> bills = billService.getBillsByPatient(user.getId());
         if(!bills.isEmpty()){
-            throw new RuntimeException("User has bills, cannot update role");
+            throw new BusinessException("User has bills, cannot update role");
         }
 
         List<AppointmentResponse> appointment = appointmentService.getAppointments(user.getId().toString());
         if(!appointment.isEmpty())
         {
-            throw new RuntimeException("User has appointments, cannot update role");
+            throw new BusinessException("User has appointments, cannot update role");
         }
     
         if(request.getRole() == RoleType.DOCTOR && user.getDoctor() == null){
@@ -140,7 +142,7 @@ public class AdminService {
        try {
          List<Patient> patients = patientRepo.findAll();
          if(patients.isEmpty()){
-             throw new RuntimeException("No patients found");
+             throw new BusinessException("No patients found");
          }
          List<PatientResponse> response = new ArrayList<>();
          for(Patient patient : patients){
@@ -195,7 +197,7 @@ public class AdminService {
     public UserResponse toggleProfileActive(ToggleProfileRequest request) {
        try {
         System.out.println("Request: " + request.getId());
-         Users user = usersRepo.findById(Long.valueOf(request.getId())).orElseThrow(() -> new RuntimeException("User not found"));
+         Users user = usersRepo.findById(Long.valueOf(request.getId())).orElseThrow(() -> new BusinessException("User not found"));
          user.setIsActive(!user.getIsActive());
          usersRepo.save(user); 
          
@@ -247,7 +249,7 @@ public class AdminService {
 
     public void reviewRoleRequest(com.hospital.management.hospitalbackend.dto.User.RoleRequest.ReviewRoleRequest reviewReq) {
         com.hospital.management.hospitalbackend.model.RoleRequest req = roleRequestRepo.findById(reviewReq.getRequestId())
-            .orElseThrow(() -> new RuntimeException("Role request not found"));
+            .orElseThrow(() -> new BusinessException("Role request not found"));
             
         req.setStatus(reviewReq.getStatus());
         roleRequestRepo.save(req);

@@ -49,7 +49,7 @@ export function Sidebar({ navItems = [], brand = "CareNexus", role, open, onClos
         {/* Brand header */}
         <div className="flex items-center justify-between px-5 py-5 border-b border-white/10">
           <AnimatedLogo 
-            className="h-40 w-80 md:h-28 md:w-96 flex items-center" 
+            className="h-20 w-48 md:h-24 md:w-56 mx-auto flex items-center" 
             onClick={() => {
               if (role === "admin") navigate("/home/admin");
               else if (role === "doctor") navigate("/home/doctor");

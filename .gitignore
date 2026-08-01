@@ -1,0 +1,31 @@
+# Prompt files
+Prompt.md
+
+# Frontend guide
+FRONTEND_GUIDE.md
+
+# Workflow
+FRONTEND_WORKFLOW.md
+
+# Input test
+InputTest.md
+
+# Gemini CLI prompts
+Gemini_CLI_Playwright_QA_Security_Prompt.md
+Gemini_CLI_Security_Remediation_Prompt.md
+
+# QA automation
+qa-automation/
+
+# Test files and reports
+reports/
+*.test.js
+*.test.ts
+*.test.jsx
+*.test.tsx
+*.spec.js
+*.spec.ts
+*.spec.jsx
+*.spec.tsx
+
+UI_Mockups/

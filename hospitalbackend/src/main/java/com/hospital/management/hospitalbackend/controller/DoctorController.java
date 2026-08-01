@@ -1,5 +1,7 @@
 package com.hospital.management.hospitalbackend.controller;
 
+import jakarta.validation.Valid;
+
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -48,7 +50,7 @@ public class DoctorController {
     }
 
     @PostMapping("/update-doctor-profile")
-    public ResponseEntity<?> updateDoctorProfile(Authentication authentication, @RequestBody DoctorRequest request){
+    public ResponseEntity<?> updateDoctorProfile(Authentication authentication, @Valid @RequestBody DoctorRequest request){
         Users user = (Users) authentication.getPrincipal();
         DoctorResponse response = doctorService.updateDoctor(user.getId().toString(), request);
         if(response.getName() == null)
@@ -99,7 +101,7 @@ public class DoctorController {
     }
 
     @PostMapping("/update-appointment-status/{appointmentId}")
-    public ResponseEntity<?> updateAppointmentStatusByDoctor(@PathVariable String appointmentId, @RequestBody UpdateAppointmentRequest updateAppointmentRequest){
+    public ResponseEntity<?> updateAppointmentStatusByDoctor(@PathVariable String appointmentId, @Valid @RequestBody UpdateAppointmentRequest updateAppointmentRequest){
         AppointmentResponse response = appointmentService.updateAppointmentStatusByDoctor(updateAppointmentRequest, appointmentId);
         if(response == null)
         {
@@ -113,7 +115,7 @@ public class DoctorController {
     }
 
     @PostMapping("/create-prescription")
-    public ResponseEntity<?> createPrescription(@RequestBody PrescriptionRequest prescriptionRequest){
+    public ResponseEntity<?> createPrescription(@Valid @RequestBody PrescriptionRequest prescriptionRequest){
         return ResponseEntity.ok(prescriptionService.createPrescription(prescriptionRequest));
     }
 
@@ -128,7 +130,7 @@ public class DoctorController {
     }
 
     @PostMapping("/update-prescription/{prescriptionId}")
-    public ResponseEntity<?> updatePrescription(@PathVariable String prescriptionId, @RequestBody PrescriptionRequest prescriptionRequest){
+    public ResponseEntity<?> updatePrescription(@PathVariable String prescriptionId, @Valid @RequestBody PrescriptionRequest prescriptionRequest){
         return ResponseEntity.ok(prescriptionService.updatePrescription(Long.parseLong(prescriptionId), prescriptionRequest));
     }
 
