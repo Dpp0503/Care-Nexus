@@ -1,7 +1,6 @@
-import axios from "axios";
-import { server } from "../../config";
+import api from "../../services/api";
 
 export const registerAPI = async(username, password, role) => {
-    const res = await axios.post(server + "/auth/register", {username, password, role});
-        return res;
+    const res = await api.post("/auth/register", {username, password, role});
+    return res;
 }
