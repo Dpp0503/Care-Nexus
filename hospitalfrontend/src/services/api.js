@@ -1,7 +1,7 @@
 import axios from "axios"
 import toast from "react-hot-toast"
 
-axios.defaults.baseURL = "http://192.168.31.41:8081/api/v1"
+axios.defaults.baseURL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8081/api/v1";
 
 axios.interceptors.request.use(
     (config) => {   
