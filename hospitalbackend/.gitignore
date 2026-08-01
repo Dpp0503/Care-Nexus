@@ -35,5 +35,4 @@ build/
 ### Secrets ###
 .env
 
-
 .playwright-mcp/
