@@ -16,8 +16,7 @@ import lombok.Data;
 
 @Data
 public class SignUpRequest {
-    @NotBlank(message = "Username/Email is required")
-    @Email(message = "Username must be a valid email format")
+    @NotBlank(message = "Username is required")
     @Size(max = 100, message = "Username must not exceed 100 characters")
     @NotBlank(message = "username is required")
     String username;
